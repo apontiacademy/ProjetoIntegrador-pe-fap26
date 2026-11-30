@@ -1,2 +1,4 @@
 Projeto Integrador
 Equipe 03 - Arthur, João Vitor, Wyrms, Thais e Felipe.
+
+OBS: Após clonar ou baixar ZIP e abrir a pasta no Visual Studio Code (VSCode), abre um terminal novo e digite o comando "npm install" para instalar todas as dependencias necessárias.
