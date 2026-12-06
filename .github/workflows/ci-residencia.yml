@@ -1,0 +1,30 @@
+
+name: CI - Grupo 03 Residencia
+
+on:
+  push:
+    branches:
+      - Residencia
+
+permissions:
+  contents: read
+
+jobs:
+  validar-testes:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar repositorio
+        uses: actions/checkout@v7
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Verificar testes Playwright
+        run: npx playwright test --list
