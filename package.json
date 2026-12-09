@@ -1,8 +1,22 @@
 {
-  "devDependencies": {
-    "@playwright/test": "^1.65.1",
-    "@types/node": "^26.6.11",
-    "playwright": "^1.65.1"
+  "name": "pi_matricula_fap_2026",
+  "version": "1.0.0",
+  "description": "",
+  "license": "ISC",
+  "author": "",
+  "type": "commonjs",
+  "main": "index.js",
+  "scripts": {
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "test:ui": "playwright test --ui",
+    "test:list": "playwright test --list",
+    "test:auth": "playwright test tests/auth.spec.ts",
+    "report": "playwright show-report"
   },
-  "scripts": {}
+  "devDependencies": {
+    "dotenv": "^18.0.10",
+    "playwright": "^1.65.2",
+    "typescript": "^7.0.2"
+  }
 }
