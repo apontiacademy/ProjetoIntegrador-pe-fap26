@@ -20,5 +20,8 @@ jobs:
       - name: Instalar dependências
         run: npm install
 
-      - name: Rodar testes
-        run: npm test
+      - name: Instalar browsers do Playwright
+        run: npx playwright install --with-deps
+
+      - name: Rodar testes Playwright
+        run: npx playwright test
