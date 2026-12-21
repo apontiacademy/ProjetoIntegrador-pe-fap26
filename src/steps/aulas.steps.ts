@@ -25,6 +25,20 @@ Then('a nova sessão de frequência deve ser criada e exibida na turma', async f
 });
 
 Then('o sistema deve impedir o cadastro da aula e exibir uma mensagem de validação', async function (this: CustomWorld) {
-  await this.frequenciaPage.mensagemErroData.waitFor({ state: 'visible', timeout: 10000 });
-  assert.equal(await this.frequenciaPage.mensagemErroData.isVisible(), true);
+  const erroVisivel = await this.frequenciaPage.mensagemErroData
+    .waitFor({ state: 'visible', timeout: 5000 })
+    .then(() => true)
+    .catch(() => false);
+
+  const campoData = this.page.locator('input[type="date"], input[name*="data"]').first();
+  const erroNativo =
+    (await campoData.count()) > 0
+      ? await campoData.evaluate((el) => (el as HTMLInputElement).validationMessage)
+      : '';
+
+  assert.equal(
+    erroVisivel || erroNativo.length > 0,
+    true,
+    'Sistema não exibiu erro de validação nem bloqueio nativo para data inválida.'
+  );
 });

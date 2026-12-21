@@ -5,12 +5,19 @@ import { iniciarNavegador } from './browser';
 import { LoginPage } from '../pages/LoginPage';
 import { TurmasPage } from '../pages/TurmasPage';
 import { FrequenciaPage } from '../pages/FrequenciaPage';
+import { configAmbiente } from '../data/usuarios';
+import { instalarMockAmbiente } from './mockAmbiente';
 
 setDefaultTimeout(45 * 1000);
 
 Before(async function (this: CustomWorld) {
   this.browser = await iniciarNavegador();
   this.context = await this.browser.newContext();
+
+  if (configAmbiente.useMock) {
+    await instalarMockAmbiente(this.context);
+  }
+
   this.page = await this.context.newPage();
 
   this.loginPage = new LoginPage(this.page);

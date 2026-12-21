@@ -9,7 +9,9 @@ export class TurmasPage {
   }
 
   get linksTurmas() {
-    return this.page.locator('table tbody tr a, main a[href*="/turmas/"]');
+    return this.page.locator(
+      'table tbody tr a, main a[href*="/inscription_call_course_units/"], main a[href*="/turmas/"]'
+    );
   }
 
   get botaoAssociarProfessor() {
@@ -22,9 +24,10 @@ export class TurmasPage {
   async acessarAreaTurmas(): Promise<void> {
     const linkTurmas = this.page.getByRole('link', { name: /^Turmas$/i }).first();
     if (await linkTurmas.isVisible()) {
-      await linkTurmas.click();
+      await linkPorSeguranca(linkTurmas);
     } else {
-      await this.page.goto(`${configAmbiente.baseUrl}/turmas`, { waitUntil: 'domcontentloaded' });
+      const rota = configAmbiente.useMock ? '/turmas' : '/inscription_call_course_units';
+      await this.page.goto(`${configAmbiente.baseUrl}${rota}`, { waitUntil: 'domcontentloaded' });
     }
     await this.page.waitForLoadState('domcontentloaded');
   }
@@ -72,8 +75,8 @@ export class TurmasPage {
     }
 
     const acessoChamada = this.page
-      .getByRole('link', { name: /Frequência|Chamada|Presença/i })
-      .or(this.page.getByRole('button', { name: /Frequência|Chamada|Presença/i }))
+      .getByRole('link', { name: /Frequência|Chamada|Presença|Ata de Frequência/i })
+      .or(this.page.getByRole('button', { name: /Frequência|Chamada|Presença|Ata de Frequência/i }))
       .first();
     await acessoChamada.waitFor({ state: 'visible', timeout: 10000 });
     await acessoChamada.click();
@@ -81,12 +84,21 @@ export class TurmasPage {
   }
 
   async acessarTurmaDiretamentePorUrl(turmaId: string): Promise<void> {
-    await this.page.goto(`${configAmbiente.baseUrl}/turmas/${turmaId}/frequencia`, {
+    const rota = configAmbiente.useMock
+      ? `/turmas/${turmaId}/frequencia`
+      : `/class_sessions/${turmaId}/attendance_record`;
+    await this.page.goto(`${configAmbiente.baseUrl}${rota}`, {
       waitUntil: 'domcontentloaded',
     });
   }
 
   async possuiErroFatalServidor(): Promise<boolean> {
-    return this.page.getByText(/NoMethodError|Internal Server Error|500|We're sorry, but something went wrong/i).isVisible();
+    return this.page
+      .getByText(/NoMethodError|Internal Server Error|500|We're sorry, but something went wrong/i)
+      .isVisible();
   }
+}
+
+async function linkPorSeguranca(locator: ReturnType<Page['locator']>): Promise<void> {
+  await locator.click();
 }

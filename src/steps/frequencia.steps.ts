@@ -64,4 +64,10 @@ Then('os registros de frequência salvos devem permanecer exibidos', async funct
 Then('o sistema deve confirmar a atualização dos registros de frequência', async function (this: CustomWorld) {
   await this.frequenciaPage.mensagemSucesso.waitFor({ state: 'visible', timeout: 10000 });
   assert.equal(await this.frequenciaPage.mensagemSucesso.isVisible(), true);
+  await this.page.reload({ waitUntil: 'domcontentloaded' });
+  assert.equal(
+    await this.frequenciaPage.possuiMarcacaoVisivelNaPrimeiraLinha(),
+    true,
+    'Alteração de frequência não permaneceu salva após recarregar a página.'
+  );
 });

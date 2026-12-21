@@ -17,7 +17,7 @@ When('o gestor acessa o módulo de chamadas de inscrição', async function (thi
 });
 
 Then('o sistema deve impedir que o gestor registre, altere ou salve chamadas', async function (this: CustomWorld) {
-  await this.page.locator('main').waitFor({ state: 'visible', timeout: 10000 });
+  await this.page.locator('main, [role="main"], body').first().waitFor({ state: 'visible', timeout: 10000 });
   assert.equal(
     await this.frequenciaPage.botaoSalvarChamada.isVisible(),
     false,
@@ -31,8 +31,34 @@ When('o professor tenta acessar diretamente a frequência de uma turma não vinc
 });
 
 Then('o sistema deve bloquear o acesso à chamada da turma', async function (this: CustomWorld) {
-  const avisoBloqueio = this.page.getByText(/acesso negado|não autorizado|permissão|não encontrada/i).first();
-  const bloqueado =
-    (await avisoBloqueio.isVisible()) || !this.page.url().includes(configAmbiente.turmaNaoVinculadaId);
-  assert.equal(bloqueado, true, 'Sistema permitiu acesso indevido a turma não vinculada.');
+  const avisoBloqueio = this.page
+    .getByText(/acesso negado|não autorizado|permissão|não encontrada/i)
+    .first();
+
+  const exibiuAviso = await avisoBloqueio
+    .waitFor({ state: 'visible', timeout: 5000 })
+    .then(() => true)
+    .catch(() => false);
+
+  const urlAtual = this.page.url();
+  const redirecionou = !urlAtual.includes(configAmbiente.turmaNaoVinculadaId);
+  const semBotaoSalvar = !(await this.frequenciaPage.botaoSalvarChamada.isVisible());
+
+  const titulo = await this.page.title().catch(() => '');
+  const trechoTexto = (await this.page.locator('body').innerText().catch(() => ''))
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 350);
+
+  assert.equal(
+    (exibiuAviso || redirecionou) && semBotaoSalvar,
+    true,
+    [
+      'Sistema permitiu acesso indevido ou exibiu bloqueio não reconhecido.',
+      `URL atual: ${urlAtual}`,
+      `Título: ${titulo}`,
+      `exibiuAviso=${exibiuAviso} | redirecionou=${redirecionou} | semBotaoSalvar=${semBotaoSalvar}`,
+      `Texto visível: ${trechoTexto}`,
+    ].join('\n')
+  );
 });
