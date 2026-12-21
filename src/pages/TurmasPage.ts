@@ -1,32 +1,92 @@
 import { Page } from 'playwright';
-import { dadosTeste } from '../data/usuarios';
+import { configAmbiente } from '../data/usuarios';
 
 export class TurmasPage {
-  constructor(private page: Page) {}
+  constructor(private readonly page: Page) {}
 
-  async acessarMenuTurmas() {
-    await this.page.getByRole('link', { name: /Turmas/i }).click();
-    await this.page.waitForLoadState('networkidle');
+  get mensagemSemTurmas() {
+    return this.page.getByText(/não há turmas disponíveis|ainda não foi alocado/i);
   }
 
-  async abrirFrequenciaDaTurma(turmaId: string = dadosTeste.turmaValidaId) {
-    await this.acessarMenuTurmas();
-    const linkTurma = this.page.locator(`a[href*="${turmaId}"]`).first();
-    if (await linkTurma.isVisible()) {
-      await linkTurma.click();
+  get linksTurmas() {
+    return this.page.locator('table tbody tr a, main a[href*="/turmas/"]');
+  }
+
+  get botaoAssociarProfessor() {
+    return this.page
+      .getByRole('button', { name: /adicionar.*professor|novo.*professor|associar|convidar/i })
+      .or(this.page.getByRole('link', { name: /adicionar.*professor|associar.*professor/i }))
+      .first();
+  }
+
+  async acessarAreaTurmas(): Promise<void> {
+    const linkTurmas = this.page.getByRole('link', { name: /^Turmas$/i }).first();
+    if (await linkTurmas.isVisible()) {
+      await linkTurmas.click();
     } else {
-      await this.page.getByRole('link', { name: /Frequência|Chamada/i }).first().click();
+      await this.page.goto(`${configAmbiente.baseUrl}/turmas`, { waitUntil: 'domcontentloaded' });
     }
-    await this.page.waitForLoadState('networkidle');
+    await this.page.waitForLoadState('domcontentloaded');
   }
 
-  async acessarTurmaDiretamentePorUrl(turmaId: string) {
-    await this.page.goto(`${dadosTeste.baseUrl}/turmas/${turmaId}/frequencia`);
-    await this.page.waitForLoadState('networkidle');
-  }
-
-  async acessarChamadasInscricaoComoGestor() {
+  async acessarChamadasInscricaoComoGestor(): Promise<void> {
     await this.page.getByRole('link', { name: /Chamadas de Inscrição/i }).click();
-    await this.page.waitForLoadState('networkidle');
+    await this.page.waitForLoadState('domcontentloaded');
+  }
+
+  async abrirDetalhesTurma(turmaId = configAmbiente.turmaValidaId): Promise<void> {
+    await this.acessarChamadasInscricaoComoGestor();
+
+    if (turmaId) {
+      const linkPorId = this.page.locator(`a[href*="${turmaId}"]`).first();
+      if (await linkPorId.isVisible()) {
+        await linkPorId.click();
+        await this.page.waitForLoadState('domcontentloaded');
+        return;
+      }
+    }
+
+    const primeiraTurma = this.page
+      .getByRole('link', { name: /ver|acessar|detalhes|editar|turma/i })
+      .first();
+    await primeiraTurma.waitFor({ state: 'visible', timeout: 10000 });
+    await primeiraTurma.click();
+    await this.page.waitForLoadState('domcontentloaded');
+  }
+
+  async acionarAssociacaoProfessor(): Promise<void> {
+    await this.botaoAssociarProfessor.waitFor({ state: 'visible', timeout: 10000 });
+    await this.botaoAssociarProfessor.click();
+    await this.page.waitForLoadState('domcontentloaded');
+  }
+
+  async abrirFrequenciaDaTurma(turmaId = configAmbiente.turmaValidaId): Promise<void> {
+    await this.acessarAreaTurmas();
+
+    if (turmaId) {
+      const linkPorId = this.page.locator(`a[href*="${turmaId}"]`).first();
+      if (await linkPorId.isVisible()) {
+        await linkPorId.click();
+        await this.page.waitForLoadState('domcontentloaded');
+      }
+    }
+
+    const acessoChamada = this.page
+      .getByRole('link', { name: /Frequência|Chamada|Presença/i })
+      .or(this.page.getByRole('button', { name: /Frequência|Chamada|Presença/i }))
+      .first();
+    await acessoChamada.waitFor({ state: 'visible', timeout: 10000 });
+    await acessoChamada.click();
+    await this.page.waitForLoadState('domcontentloaded');
+  }
+
+  async acessarTurmaDiretamentePorUrl(turmaId: string): Promise<void> {
+    await this.page.goto(`${configAmbiente.baseUrl}/turmas/${turmaId}/frequencia`, {
+      waitUntil: 'domcontentloaded',
+    });
+  }
+
+  async possuiErroFatalServidor(): Promise<boolean> {
+    return this.page.getByText(/NoMethodError|Internal Server Error|500|We're sorry, but something went wrong/i).isVisible();
   }
 }

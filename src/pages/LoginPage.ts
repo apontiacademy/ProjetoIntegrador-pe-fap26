@@ -1,28 +1,63 @@
 import { Page } from 'playwright';
-import { dadosTeste } from '../data/usuarios';
+import { configAmbiente, PerfilUsuario, validarCredenciais } from '../data/usuarios';
 
 export class LoginPage {
-  constructor(private page: Page) {}
+  constructor(private readonly page: Page) {}
 
-  async acessarPlataforma() {
-    await this.page.goto(`${dadosTeste.baseUrl}/users/sign_in`);
+  get campoEmail() {
+    return this.page.locator('input[name="user[email]"]');
   }
 
-  async autenticar(email = dadosTeste.email, senha = dadosTeste.senha) {
-    await this.page.getByLabel('E-mail').fill(email);
-    await this.page.getByLabel('Senha').fill(senha);
-    await this.page.getByRole('button', { name: 'Entrar' }).click();
-    await this.page.waitForLoadState('networkidle');
+  get campoSenha() {
+    return this.page.locator('input[name="user[password]"]');
   }
 
-  async selecionarPerfil(perfil: 'Professor' | 'Gestor da Unidade') {
+  get botaoEntrar() {
+    return this.page.getByRole('button', { name: 'Entrar' });
+  }
+
+  get indicadorDashboard() {
+    return this.page.getByRole('link', { name: /Dashboard/i }).or(this.page.getByText(/Dashboard/i)).first();
+  }
+
+  async acessarPaginaLogin(): Promise<void> {
+    await this.page.goto(configAmbiente.loginUrl, { waitUntil: 'domcontentloaded' });
+    await this.campoEmail.waitFor({ state: 'visible', timeout: 15000 });
+  }
+
+  async autenticar(email = configAmbiente.email, senha = configAmbiente.senha): Promise<void> {
+    validarCredenciais();
+    await this.campoEmail.fill(email);
+    await this.campoSenha.fill(senha);
+    await this.botaoEntrar.click();
+    await this.aguardarDashboard();
+  }
+
+  async aguardarDashboard(): Promise<void> {
+    await this.page.waitForURL((url) => !url.pathname.includes('/sign_in'), { timeout: 15000 });
+    await this.indicadorDashboard.waitFor({ state: 'visible', timeout: 15000 });
+  }
+
+  async acessarDashboard(): Promise<void> {
+    if (await this.indicadorDashboard.isVisible()) {
+      await this.indicadorDashboard.click();
+    }
+    await this.aguardarDashboard();
+  }
+
+  async selecionarPerfil(perfil: PerfilUsuario): Promise<void> {
     const perfilAtual = this.page.getByText(`Logado como: ${perfil}`);
     if (await perfilAtual.isVisible()) {
       return;
     }
 
     await this.page.getByText(/Logado como:/i).click();
-    await this.page.getByRole('button', { name: perfil }).or(this.page.getByText(perfil, { exact: true })).last().click();
-    await this.page.waitForLoadState('networkidle');
+    await this.page
+      .getByRole('button', { name: perfil })
+      .or(this.page.getByText(perfil, { exact: true }))
+      .last()
+      .click();
+    await this.page.waitForLoadState('domcontentloaded');
+    await perfilAtual.waitFor({ state: 'visible', timeout: 10000 });
   }
 }
