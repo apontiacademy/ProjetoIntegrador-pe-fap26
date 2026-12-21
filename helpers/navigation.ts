@@ -268,9 +268,57 @@ export async function getPaginationInfo(page: Page): Promise<PaginationInfo> {
   };
 }
 
+export interface MutationTestConfig {
+  callId: string | undefined;
+  enabled: boolean;
+}
+
+/**
+ * Lê a configuração de segurança para testes que criam ou alteram registros no ambiente compartilhado.
+ * Evita mutação acidental em chamadas de outros grupos (PV-08).
+ */
+export function getMutationTestConfig(): MutationTestConfig {
+  const callId = process.env.TEST_CALL_ID?.trim() || undefined;
+  const enabled = process.env.ALLOW_MUTATION_TESTS === 'true';
+  return { callId, enabled };
+}
+
+/**
+ * Localiza na listagem /inscription_calls o ID da primeira chamada que possui Inscritos > 0.
+ * Útil para testes somente leitura quando TEST_CALL_ID não foi definido.
+ * Colunas observadas via MCP em 2026-12-21: ['', 'ID', 'Período', 'Inicio da chamada', 'Término da chamada', 'Inscritos', ...].
+ */
+export async function findFirstCallIdWithInscriptions(page: Page): Promise<string> {
+  const currentUrl = page.url();
+  if (!currentUrl || !currentUrl.includes(ROUTES.inscriptionCalls)) {
+    await goToInscriptionCalls(page);
+  }
+
+  const rows = page.locator(SELECTORS.inscriptionCalls.tableRows);
+  const rowCount = await rows.count();
+
+  for (let i = 0; i < rowCount; i += 1) {
+    const row = rows.nth(i);
+    const inscritosText = (await row.locator('td').nth(5).innerText()).trim();
+    const inscritosCount = Number.parseInt(inscritosText, 10);
+
+    if (!Number.isNaN(inscritosCount) && inscritosCount > 0) {
+      const viewHref = await row.locator(SELECTORS.inscriptionsList.rowViewAction).getAttribute('href');
+      const match = viewHref?.match(/\/inscription_calls\/(\d+)/);
+      if (match) {
+        return match[1];
+      }
+    }
+  }
+
+  throw new Error(
+    'Nenhuma chamada com usuários inscritos (> 0) foi encontrada na listagem /inscription_calls.'
+  );
+}
+
 /**
  * Retorna os locators das ações disponíveis em uma linha da tabela de usuários inscritos.
- * (observado via MCP em 2026-12-21 — nota: ícone de funil não apareceu na chamada 214,
+ * (observado via MCP em 2026-12-21 — nota: ícone de funil não apareceu em chamada
  * já em Período de Residência Iniciado; confirmar em chamada em Período de Matrícula Iniciado se necessário).
  */
 export function getInscriptionRowActions(row: Locator): InscriptionRowActions {

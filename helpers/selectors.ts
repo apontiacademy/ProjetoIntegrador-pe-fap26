@@ -15,6 +15,8 @@ export const BASE_URL = 'https://test-fap.softexpe.org.br';
 /** Rotas da plataforma (observado via MCP em 2026-12-21). */
 export const ROUTES = {
   login: '/entrar',
+  // observado via MCP em 2026-12-21 — redirecionamento quando não autenticado
+  usersSignIn: '/users/sign_in',
   dashboard: '/dashboard',
   signOut: '/users/sign_out',
   inscriptionCalls: '/inscription_calls',
@@ -158,6 +160,8 @@ export const SELECTORS = {
     rowViewAction: 'a.btn-icon[aria-label="Visualizar"]',
     rowEditAction: 'a.btn-icon[aria-label="Editar"]',
     rowRemoveAction: 'a.btn-icon[aria-label="Remover"]',
+    // Prefixo do modal de confirmação de exclusão por linha — observado via MCP em 2026-12-21
+    modalDestroyPrefix: '#modal_destroy_',
     paginationBar: '.residences-pagination-bar',
     paginationTotal: '.residences-pagination-left',
     paginationNav: 'nav[aria-label="Paginação"]',
@@ -204,6 +208,7 @@ export const SELECTORS = {
   inscriptionDetail: {
     editButton: 'main a.btn.btn-primary:has-text("Editar")',
     enrollActionButtonName: 'Matricular',
+    enrollActionButton: 'button.dropdown-item:has-text("Matricular")',
     manualDocModal: '#manualDocumentUploadModal',
     manualDocTypeSelect: '#inscription_identity_document_type',
     manualDocFileInput: '#manual_document_upload_identity_document',
