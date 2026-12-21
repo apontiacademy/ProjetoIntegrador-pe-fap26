@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict';
+import { Given, Then, When } from '@cucumber/cucumber';
+import { CustomWorld } from '../support/world';
+import { configAmbiente } from '../data/usuarios';
+
+Given('possui uma turma vinculada ao seu perfil', async function (this: CustomWorld) {
+  assert.ok(configAmbiente.turmaValidaId, 'Configure TURMA_VALIDA_ID no arquivo .env.');
+});
+
+When('o professor acessa a área de turmas', async function (this: CustomWorld) {
+  await this.turmasPage.acessarAreaTurmas();
+});
+
+Then('o sistema deve exibir as turmas associadas ao seu perfil', async function (this: CustomWorld) {
+  const semTurmas = await this.turmasPage.mensagemSemTurmas.isVisible();
+  assert.equal(semTurmas, false, 'Nenhuma turma vinculada ao perfil Professor (bloqueado por BUG-03).');
+  const totalTurmas = await this.turmasPage.linksTurmas.count();
+  assert.ok(totalTurmas > 0, 'A listagem de turmas está vazia.');
+});
+
+When('o gestor seleciona uma turma e tenta associar um professor', async function (this: CustomWorld) {
+  await this.turmasPage.abrirDetalhesTurma();
+  await this.turmasPage.acionarAssociacaoProfessor();
+});
+
+Then('o professor deve ser associado à turma com sucesso', async function (this: CustomWorld) {
+  assert.equal(
+    await this.turmasPage.possuiErroFatalServidor(),
+    false,
+    'Erro fatal no servidor ao associar professor à turma (BUG-03 / NoMethodError).'
+  );
+  const confirmacao = this.page.getByText(/sucesso|associado|vinculado/i).first();
+  await confirmacao.waitFor({ state: 'visible', timeout: 10000 });
+  assert.equal(await confirmacao.isVisible(), true);
+});
+
+When('o gestor acessa os detalhes de uma turma', async function (this: CustomWorld) {
+  await this.turmasPage.abrirDetalhesTurma();
+});
+
+Then('deve visualizar as informações do professor associado', async function (this: CustomWorld) {
+  assert.equal(
+    await this.turmasPage.possuiErroFatalServidor(),
+    false,
+    'Erro fatal ao exibir detalhes da turma (BUG-03).'
+  );
+  const secaoProfessor = this.page.getByText(/professor/i).first();
+  await secaoProfessor.waitFor({ state: 'visible', timeout: 10000 });
+  assert.equal(await secaoProfessor.isVisible(), true);
+});
+
+Then('deve disponibilizar a opção de associação docente quando necessário', async function (this: CustomWorld) {
+  assert.equal(
+    await this.turmasPage.botaoAssociarProfessor.isVisible(),
+    true,
+    'Opção de associar professor não está disponível na tela de detalhes da turma.'
+  );
+});
