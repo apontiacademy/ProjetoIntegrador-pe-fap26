@@ -43,7 +43,7 @@ test.describe('Filtros, Paginação e Cards Totalizadores (Grupo 01 - Matrícula
           `${ROUTES.inscriptionsList(callId, 'call')}&inscription_status=${check.queryValue}`
         );
 
-        const paginationBar = gestorPage.locator(SELECTORS.inscriptionsList.paginationBar);
+        const paginationBar = gestorPage.locator(SELECTORS.inscriptionsList.paginationBar).first();
         let filteredTotal = 0;
 
         if (await paginationBar.isVisible()) {
@@ -73,12 +73,12 @@ test.describe('Filtros, Paginação e Cards Totalizadores (Grupo 01 - Matrícula
 
     // Aplica filtro de status via URL/formulário combinado com busca vazia para manter volume paginável.
     await matricula.filterInscriptions({
-      inscriptionStatus: ENROLLMENT_STATUS.registered.label,
+      inscriptionStatus: ENROLLMENT_STATUS.registered.optionLabel,
       term: '',
     });
 
     const filteredUrl = new URL(gestorPage.url());
-    const paginationBar = gestorPage.locator(SELECTORS.inscriptionsList.paginationBar);
+    const paginationBar = gestorPage.locator(SELECTORS.inscriptionsList.paginationBar).first();
 
     if (!(await paginationBar.isVisible())) {
       test.skip(true, `Chamada ${callId} não possui barra de paginação visível após filtro.`);
@@ -95,7 +95,7 @@ test.describe('Filtros, Paginação e Cards Totalizadores (Grupo 01 - Matrícula
     }
 
     const statusParamBefore = filteredUrl.searchParams.get('inscription_status');
-    const nav = gestorPage.locator(SELECTORS.inscriptionsList.paginationNav);
+    const nav = gestorPage.locator(SELECTORS.inscriptionsList.paginationNav).first();
 
     await test.step('Avançar para a página 2 e conferir permanência dos filtros na URL', async () => {
       await Promise.all([

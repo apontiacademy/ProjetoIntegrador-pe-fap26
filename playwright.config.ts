@@ -13,6 +13,8 @@ dotenv.config({ path: path.resolve(__dirname, '.env') });
  */
 export default defineConfig({
   testDir: './tests',
+  /* Latência do ambiente remoto em fluxos com múltiplas navegações (ex.: MAT-07). */
+  timeout: 60_000,
   /* Conta de teste compartilhada no .env + troca de perfil (#dropdownRoles) exigem execução sequencial. */
   fullyParallel: false,
   /* Fail the build on CI if you accidentally left test.only in the source code. */

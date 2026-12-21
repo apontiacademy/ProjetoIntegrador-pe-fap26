@@ -37,18 +37,22 @@ export const ENROLLMENT_STATUS = {
   waitingRegistration: {
     queryValue: 'waiting_registration',
     label: 'Aguardando Documentação',
+    optionLabel: 'Aguardando Documentação',
   },
   waitingSignature: {
     queryValue: 'waiting_signature',
     label: 'Aguardando Assinatura',
+    optionLabel: 'Aguardando Assinatura',
   },
   registered: {
     queryValue: 'registered',
     label: 'Matriculados',
+    optionLabel: 'Matriculado',
   },
   canceled: {
     queryValue: 'registration_canceled',
     label: 'Matrículas Canceladas',
+    optionLabel: 'Matrícula Cancelada',
   },
 } as const;
 
@@ -121,7 +125,7 @@ export const SELECTORS = {
   callDetail: {
     statusControlButton: 'button[data-bs-target="#statusControlModal"]',
     statusControlModal: '#statusControlModal',
-    verMaisDropdown: '#dropdown05',
+    verMaisDropdown: 'a#dropdown05',
     inscriptionsDropdownLink: (callId: number | string) =>
       `a.dropdown-item[href="/inscription_calls/${callId}/inscriptions"]`,
     viewInscriptionsListButton: (callId: number | string) =>

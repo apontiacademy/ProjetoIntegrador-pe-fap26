@@ -245,7 +245,7 @@ export async function filterInscriptions(
  * (observado via MCP em 2026-12-21).
  */
 export async function getPaginationInfo(page: Page): Promise<PaginationInfo> {
-  const bar = page.locator(SELECTORS.inscriptionsList.paginationBar);
+  const bar = page.locator(SELECTORS.inscriptionsList.paginationBar).first();
   const totalRaw = await bar.locator(SELECTORS.inscriptionsList.paginationTotal).innerText();
   const textRaw = await bar.locator(SELECTORS.inscriptionsList.paginationText).innerText();
 

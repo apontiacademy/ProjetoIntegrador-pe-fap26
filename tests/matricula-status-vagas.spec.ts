@@ -58,7 +58,7 @@ test.describe('Status de Matrícula, Vagas e Remanejamento (Grupo 01 - Matrícul
     const cardsBefore = await matricula.getMatriculaCardCounts();
 
     await matricula.filterInscriptions({
-      inscriptionStatus: ENROLLMENT_STATUS.registered.label,
+      inscriptionStatus: ENROLLMENT_STATUS.registered.optionLabel,
       term: 'G01',
     });
 
@@ -193,7 +193,7 @@ test.describe('Status de Matrícula, Vagas e Remanejamento (Grupo 01 - Matrícul
 
     await matricula.openCallInscriptions(callId);
     await matricula.filterInscriptions({
-      inscriptionStatus: ENROLLMENT_STATUS.registered.label,
+      inscriptionStatus: ENROLLMENT_STATUS.registered.optionLabel,
       term: 'G01',
     });
 

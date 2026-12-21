@@ -1,6 +1,6 @@
 import path from 'path';
 import dotenv from 'dotenv';
-import { Page } from '@playwright/test';
+import { expect, Page } from '@playwright/test';
 import { ROUTES, SELECTORS } from './selectors';
 
 dotenv.config({ path: path.resolve(__dirname, '..', '.env') });
@@ -74,15 +74,11 @@ export async function switchRole(page: Page, targetRole: UserRole): Promise<void
     .filter({ hasText: targetRole })
     .first();
 
-  await Promise.all([
-    page.waitForLoadState('domcontentloaded'),
-    roleButton.click(),
-  ]);
-
-  const updatedRole = await getActiveRole(page);
-  if (!updatedRole.includes(targetRole)) {
-    throw new Error(`Falha ao alternar perfil para "${targetRole}". Perfil ativo: "${updatedRole}".`);
-  }
+  await roleButton.click();
+  await expect(page.locator(SELECTORS.navigation.rolesDropdown)).toContainText(targetRole, {
+    timeout: 15_000,
+  });
+  await page.waitForLoadState('domcontentloaded');
 }
 
 /**
