@@ -1,24 +1,137 @@
+
 import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
 import { CustomWorld } from '../support/world';
 import { configAmbiente } from '../data/usuarios';
 
+type RegistroFrequencia = {
+  aluno: string;
+  status: string;
+};
+
+async function obterRegistros(this: CustomWorld): Promise<RegistroFrequencia[]> {
+  return this.frequenciaPage.linhasAlunos.evaluateAll((linhas) =>
+    linhas.map((linha) => {
+      const nome = linha.querySelector('td')?.textContent?.trim() ?? '';
+      const marcado = linha.querySelector<HTMLInputElement>('input[type="radio"]:checked');
+
+      return {
+        aluno: nome,
+        status: marcado?.value ?? '',
+      };
+    })
+  );
+}
+
 Given('acessou a tela de chamada de uma turma vinculada com alunos matriculados', async function (this: CustomWorld) {
   await this.turmasPage.abrirFrequenciaDaTurma(configAmbiente.turmaValidaId);
 });
 
+Given('que existem alunos na lista de chamada', async function (this: CustomWorld) {
+  const total = await this.frequenciaPage.contarAlunosExibidos();
+
+  assert.ok(total >= 2, 'São necessários pelo menos dois alunos para testar presença e falta.');
+});
+
+Given('que existem registros de presença e falta salvos para a turma', async function (this: CustomWorld) {
+  const chave = `mock_frequencia_${configAmbiente.turmaValidaId}`;
+
+  await this.page.evaluate((storageKey) => {
+    localStorage.setItem(
+      storageKey,
+      JSON.stringify({
+        'aluno-1': 'presente',
+        'aluno-2': 'falta',
+      })
+    );
+  }, chave);
+
+  await this.page.reload({ waitUntil: 'domcontentloaded' });
+
+  const registros = await obterRegistros.call(this);
+
+  assert.ok(
+    registros.some((registro) => registro.status === 'presente'),
+    'Não foi encontrado registro de presença.'
+  );
+
+  assert.ok(
+    registros.some((registro) => registro.status === 'falta'),
+    'Não foi encontrado registro de falta.'
+  );
+});
+
+Given('que todos os alunos da sessão estão sem marcação de frequência', async function (this: CustomWorld) {
+  const chave = `mock_frequencia_${configAmbiente.turmaValidaId}`;
+
+  await this.page.evaluate((storageKey) => {
+    localStorage.removeItem(storageKey);
+  }, chave);
+
+  await this.page.reload({ waitUntil: 'domcontentloaded' });
+
+  const registros = await obterRegistros.call(this);
+
+  assert.ok(registros.length > 0, 'Nenhum aluno encontrado na chamada.');
+
+  assert.ok(
+    registros.every((registro) => registro.status === ''),
+    'Existem alunos com frequência marcada antes do teste.'
+  );
+});
+
 Given('que existem registros de frequência salvos para a turma', async function (this: CustomWorld) {
-  const total = await this.frequenciaPage.contarAlunosExibidos();
-  assert.ok(total > 0, 'Nenhum aluno encontrado para validar registros de frequência.');
+  const chave = `mock_frequencia_${configAmbiente.turmaValidaId}`;
+
+  await this.page.evaluate((storageKey) => {
+    localStorage.setItem(
+      storageKey,
+      JSON.stringify({
+        'aluno-1': 'presente',
+        'aluno-2': 'falta',
+      })
+    );
+  }, chave);
+
+  await this.page.reload({ waitUntil: 'domcontentloaded' });
+
+  const registros = await obterRegistros.call(this);
+
+  assert.ok(
+    registros.some((registro) => registro.status !== ''),
+    'Não existem registros de frequência previamente salvos.'
+  );
 });
 
-Given('que existem alunos na sessão de aula sem marcação de presença ou falta', async function (this: CustomWorld) {
-  const total = await this.frequenciaPage.contarAlunosExibidos();
-  assert.ok(total > 0, 'Nenhum aluno listado na sessão de aula.');
+Given('que existe um aluno com frequência já registrada', async function (this: CustomWorld) {
+  const chave = `mock_frequencia_${configAmbiente.turmaValidaId}`;
+
+  await this.page.evaluate((storageKey) => {
+    localStorage.setItem(
+      storageKey,
+      JSON.stringify({
+        'aluno-1': 'presente',
+      })
+    );
+  }, chave);
+
+  await this.page.reload({ waitUntil: 'domcontentloaded' });
+
+  const registros = await obterRegistros.call(this);
+
+  assert.equal(
+    registros[0]?.status,
+    'presente',
+    'O primeiro aluno deveria possuir presença registrada antes da alteração.'
+  );
 });
 
-When('o professor marca a presença ou falta dos alunos listados', async function (this: CustomWorld) {
-  await this.frequenciaPage.marcarPresencaPrimeiroAluno();
+When('o professor registra presença para um aluno e falta para outro', async function (this: CustomWorld) {
+  const primeiraLinha = this.frequenciaPage.linhasAlunos.nth(0);
+  const segundaLinha = this.frequenciaPage.linhasAlunos.nth(1);
+
+  await primeiraLinha.locator('input[value="presente"]').check();
+  await segundaLinha.locator('input[value="falta"]').check();
 });
 
 When('salva a chamada', async function (this: CustomWorld) {
@@ -29,45 +142,117 @@ When('o professor acessa o histórico de frequência da turma', async function (
   await this.frequenciaPage.abrirHistoricoFrequencia();
 });
 
-When('o professor salva a chamada sem preencher as marcações', async function (this: CustomWorld) {
+When('o professor tenta salvar a chamada sem preencher as marcações', async function (this: CustomWorld) {
   await this.frequenciaPage.salvarChamada();
+});
+
+When('o professor registra a frequência dos alunos', async function (this: CustomWorld) {
+  await this.frequenciaPage.marcarPresencaPrimeiroAluno();
 });
 
 When('atualiza a página no navegador', async function (this: CustomWorld) {
   await this.page.reload({ waitUntil: 'domcontentloaded' });
 });
 
-When('o professor altera o status de presença ou falta de um aluno', async function (this: CustomWorld) {
-  await this.frequenciaPage.alternarStatusPrimeiroAluno();
+When('o professor altera o status de frequência desse aluno', async function (this: CustomWorld) {
+  await this.frequenciaPage.linhasAlunos
+    .first()
+    .locator('input[value="falta"]')
+    .check();
 });
 
-Then('o sistema deve confirmar o salvamento dos registros de frequência', async function (this: CustomWorld) {
+Then('os registros de presença e falta devem ser salvos corretamente', async function (this: CustomWorld) {
+  const registros = await obterRegistros.call(this);
+
+  assert.ok(
+    registros.some((registro) => registro.status === 'presente'),
+    'Nenhum aluno foi salvo como presente.'
+  );
+
+  assert.ok(
+    registros.some((registro) => registro.status === 'falta'),
+    'Nenhum aluno foi salvo como falta.'
+  );
+});
+
+Then('o sistema deve exibir uma confirmação de salvamento', async function (this: CustomWorld) {
   await this.frequenciaPage.mensagemSucesso.waitFor({ state: 'visible', timeout: 10000 });
+
   assert.equal(await this.frequenciaPage.mensagemSucesso.isVisible(), true);
 });
 
-Then('o sistema deve exibir o histórico consolidado de presenças e faltas', async function (this: CustomWorld) {
-  const indicadorHistorico = this.page.getByText(/presença|falta|histórico|frequência/i).first();
-  await indicadorHistorico.waitFor({ state: 'visible', timeout: 10000 });
-  assert.equal(await indicadorHistorico.isVisible(), true);
+Then('o sistema deve exibir os alunos e seus respectivos status de frequência', async function (this: CustomWorld) {
+  const registros = await obterRegistros.call(this);
+
+  assert.ok(registros.length > 0, 'O histórico não apresenta alunos.');
+
+  assert.ok(
+    registros.every((registro) => registro.aluno && registro.status),
+    'Existem alunos sem identificação ou sem status de frequência.'
+  );
 });
 
-Then('o sistema deve tratar a chamada não preenchida conforme as regras de negócio', async function (this: CustomWorld) {
-  await this.frequenciaPage.mensagemAlertaObrigatorio.waitFor({ state: 'visible', timeout: 10000 });
-  assert.equal(await this.frequenciaPage.mensagemAlertaObrigatorio.isVisible(), true);
+Then('deve apresentar os registros associados à sessão de aula correspondente', async function (this: CustomWorld) {
+  assert.ok(
+    await this.page.getByText(/chamada|aula/i).count() > 0,
+    'Não foi identificada a sessão de aula correspondente.'
+  );
 });
 
-Then('os registros de frequência salvos devem permanecer exibidos', async function (this: CustomWorld) {
-  assert.equal(await this.frequenciaPage.possuiMarcacaoVisivelNaPrimeiraLinha(), true);
-});
+Then('o sistema deve impedir o salvamento', async function (this: CustomWorld) {
+  await this.frequenciaPage.mensagemAlertaObrigatorio.waitFor({
+    state: 'visible',
+    timeout: 10000,
+  });
 
-Then('o sistema deve confirmar a atualização dos registros de frequência', async function (this: CustomWorld) {
-  await this.frequenciaPage.mensagemSucesso.waitFor({ state: 'visible', timeout: 10000 });
-  assert.equal(await this.frequenciaPage.mensagemSucesso.isVisible(), true);
-  await this.page.reload({ waitUntil: 'domcontentloaded' });
   assert.equal(
-    await this.frequenciaPage.possuiMarcacaoVisivelNaPrimeiraLinha(),
-    true,
-    'Alteração de frequência não permaneceu salva após recarregar a página.'
+    await this.frequenciaPage.mensagemAlertaObrigatorio.isVisible(),
+    true
+  );
+});
+
+Then('deve exibir uma mensagem informando que existem marcações pendentes', async function (this: CustomWorld) {
+  const mensagem = await this.frequenciaPage.mensagemAlertaObrigatorio.textContent();
+
+  assert.match(
+    mensagem ?? '',
+    /selecione|preencha|marcação|presença|falta/i,
+    'A mensagem apresentada não informa que existem marcações pendentes.'
+  );
+});
+
+Then('os mesmos registros de frequência devem continuar exibidos', async function (this: CustomWorld) {
+  const registros = await obterRegistros.call(this);
+
+  assert.ok(
+    registros.some((registro) => registro.status === 'presente'),
+    'O registro de presença não permaneceu após atualizar a página.'
+  );
+
+  assert.ok(
+    registros.some((registro) => registro.status === 'falta'),
+    'O registro de falta não permaneceu após atualizar a página.'
+  );
+});
+
+Then('o novo status deve ser exibido para o aluno', async function (this: CustomWorld) {
+  const registros = await obterRegistros.call(this);
+
+  assert.equal(
+    registros[0]?.status,
+    'falta',
+    'O status do primeiro aluno não foi alterado para falta.'
+  );
+});
+
+Then('a alteração deve permanecer salva após atualizar a página', async function (this: CustomWorld) {
+  await this.page.reload({ waitUntil: 'domcontentloaded' });
+
+  const registros = await obterRegistros.call(this);
+
+  assert.equal(
+    registros[0]?.status,
+    'falta',
+    'A alteração de frequência não permaneceu salva após atualizar a página.'
   );
 });
