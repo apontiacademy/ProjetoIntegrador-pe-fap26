@@ -1,4 +1,3 @@
-
 import { Page } from 'playwright';
 import { configAmbiente } from '../data/usuarios';
 
@@ -48,6 +47,19 @@ export class TurmasPage {
   async abrirDetalhesTurma(turmaId = configAmbiente.turmaValidaId): Promise<void> {
     await this.acessarChamadasInscricaoComoGestor();
 
+    // Ambiente real: lista de chamadas -> detalhe da chamada -> detalhe da turma
+    if (!configAmbiente.useMock) {
+      for (const destino of ['/inscription_calls/', '/inscription_call_course_units/']) {
+        await this.page
+          .locator(`main a[href^="${destino}"][aria-label="Visualizar"]`)
+          .first()
+          .click({ timeout: 10000 });
+        await this.page.waitForURL((url) => url.pathname.startsWith(destino), { timeout: 15000 });
+        await this.page.waitForLoadState('domcontentloaded');
+      }
+      return;
+    }
+
     if (turmaId) {
       const linkPorId = this.page.locator(`a[href*="${turmaId}"]`).first();
 
@@ -78,6 +90,20 @@ export class TurmasPage {
   }
 
   async abrirFrequenciaDaTurma(turmaId = configAmbiente.turmaValidaId): Promise<void> {
+    // No ambiente real, a chamada da turma válida é aberta pela URL da sessão (mesma rota do CT-11)
+    if (
+      !configAmbiente.useMock &&
+      turmaId === configAmbiente.turmaValidaId &&
+      configAmbiente.sessaoAulaVinculadaId
+    ) {
+      await this.acessarSessaoDiretamentePorUrl(configAmbiente.sessaoAulaVinculadaId);
+      await this.page
+        .getByRole('button', { name: /Salvar|Registrar Frequência|Gravar/i })
+        .first()
+        .waitFor({ state: 'visible', timeout: 10000 });
+      return;
+    }
+
     await this.acessarAreaTurmas();
 
     if (turmaId) {

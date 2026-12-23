@@ -1,4 +1,3 @@
-
 import 'dotenv/config';
 
 export type PerfilUsuario = 'Professor' | 'Gestor da Unidade';
@@ -16,6 +15,7 @@ export const configAmbiente = {
   sessaoAulaVinculadaId: process.env.SESSAO_AULA_VINCULADA_ID || (useMock ? 'sessao-1' : ''),
   turmaSemAlunosId: process.env.TURMA_VAZIA_ID || (useMock ? 'turma-vazia' : ''),
   sessaoAulaNaoVinculadaId: process.env.SESSAO_AULA_NAO_VINCULADA_ID || (useMock ? 'sessao-nao-vinculada' : ''),
+  sessaoAulaSemRegistroId: process.env.SESSAO_AULA_SEM_REGISTRO_ID || '',
   totalAlunosEsperado: Number(process.env.TOTAL_ALUNOS_TURMA || (useMock ? 3 : 0)),
   dataAulaValida: process.env.DATA_AULA_VALIDA || '2026-12-07',
   dataAulaInvalida: process.env.DATA_AULA_INVALIDA || '1800-01-01',

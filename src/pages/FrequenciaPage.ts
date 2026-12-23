@@ -1,4 +1,3 @@
-
 import type { Page } from 'playwright';
 
 export type RegistroFrequencia = {
@@ -6,11 +5,19 @@ export type RegistroFrequencia = {
   status: string;
 };
 
+// Valores dos radios: ambiente real (1, 2) e mock (presente, falta)
+const RADIO_STATUS = {
+  presente: 'input[type="radio"][value="1"], input[type="radio"][value="presente"]',
+  falta: 'input[type="radio"][value="2"], input[type="radio"][value="falta"]',
+};
+
 export class FrequenciaPage {
   constructor(private readonly page: Page) {}
 
   get linhasAlunos() {
-    return this.page.locator('table tbody tr, [data-testid="aluno-chamada"]');
+    return this.page
+      .locator('table tbody tr')
+      .filter({ has: this.page.locator(RADIO_STATUS.presente) });
   }
 
   get botaoSalvarChamada() {
@@ -27,14 +34,14 @@ export class FrequenciaPage {
 
   get mensagemSucesso() {
     return this.page
-      .getByText(/frequência salva|salvo com sucesso|registrado com sucesso/i)
+      .getByText(/frequência (salva|atualizada)|salvo com sucesso|registrado com sucesso/i)
       .first();
   }
 
   get mensagemAlertaObrigatorio() {
     return this.page
-      .getByRole('alert')
-      .filter({ hasText: /selecione|preencha|marcação|presença|falta/i })
+      .getByText(/registros de frequência devem ser informados|selecione a presença ou falta/i)
+      .filter({ visible: true })
       .first();
   }
 
@@ -50,17 +57,22 @@ export class FrequenciaPage {
   }
 
   async obterRegistros(): Promise<RegistroFrequencia[]> {
+    await this.linhasAlunos.first().waitFor({ state: 'visible', timeout: 10000 });
+
     return this.linhasAlunos.evaluateAll((linhas) =>
       linhas.map((linha) => {
-        const nome = linha.querySelector('td')?.textContent?.trim() ?? '';
-
-        const marcado = linha.querySelector<HTMLInputElement>(
-          'input[type="radio"]:checked'
-        );
+        const celulaNome = linha.querySelector('td.text-start') ?? linha.querySelector('td');
+        const valor =
+          linha.querySelector<HTMLInputElement>('input[type="radio"]:checked')?.value ?? '';
 
         return {
-          aluno: nome,
-          status: marcado?.value ?? '',
+          aluno: celulaNome?.textContent?.trim() ?? '',
+          status:
+            valor === '1' || valor === 'presente'
+              ? 'presente'
+              : valor === '2' || valor === 'falta'
+                ? 'falta'
+                : '',
         };
       })
     );
@@ -77,24 +89,21 @@ export class FrequenciaPage {
       timeout: 10000,
     });
 
-    const opcao = linha.locator(
-      `input[type="radio"][value="${status}"]`
-    );
+    const opcao = linha.locator(RADIO_STATUS[status]);
+    // Os radios são estilizados (oculto ou sobreposto ao ícone): o clique vai direto no input,
+    // o que dispara os mesmos eventos sem depender do layout
+    await opcao.dispatchEvent('click');
 
-    await opcao.check();
+    if (!(await opcao.isChecked())) {
+      throw new Error(`Não foi possível marcar "${status}" para o aluno ${indice + 1}.`);
+    }
   }
 
   async verificarStatusAluno(
     indice: number,
     statusEsperado: 'presente' | 'falta'
   ): Promise<boolean> {
-    const linha = this.linhasAlunos.nth(indice);
-
-    const opcao = linha.locator(
-      `input[type="radio"][value="${statusEsperado}"]`
-    );
-
-    return opcao.isChecked();
+    return this.linhasAlunos.nth(indice).locator(RADIO_STATUS[statusEsperado]).isChecked();
   }
 
   async marcarPresencaPrimeiroAluno(): Promise<void> {
@@ -120,6 +129,43 @@ export class FrequenciaPage {
     });
 
     await this.botaoSalvarChamada.click();
+  }
+
+  // O sistema só salva com a disciplina escolhida e todos os alunos marcados
+  async completarESalvarChamada(): Promise<void> {
+    const disciplina = this.page.locator('.multiselect').first();
+
+    // O mock não tem disciplina nem essa validação
+    if ((await disciplina.count()) === 0) {
+      await this.salvarChamada();
+      return;
+    }
+
+    if (await disciplina.locator('.multiselect__placeholder').isVisible()) {
+      await disciplina.click();
+      await disciplina.locator('li[role="option"] .multiselect__option').first().click();
+    }
+
+    const registros = await this.obterRegistros();
+    for (const [indice, registro] of registros.entries()) {
+      if (registro.status === '') {
+        await this.selecionarStatusAluno(indice, 'presente');
+      }
+    }
+
+    const [resposta] = await Promise.all([
+      this.page.waitForResponse(
+        (r) => r.url().includes('/update_attendance') && r.request().method() === 'POST',
+        { timeout: 20000 }
+      ),
+      this.salvarChamada(),
+    ]);
+
+    if (resposta.status() >= 400) {
+      throw new Error(`O servidor recusou o salvamento (HTTP ${resposta.status()}).`);
+    }
+
+    await this.page.waitForLoadState('load');
   }
 
   async abrirHistoricoFrequencia(): Promise<void> {

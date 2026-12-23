@@ -1,14 +1,50 @@
-
 import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
 import { CustomWorld } from '../support/world';
 import { configAmbiente } from '../data/usuarios';
-import type { RegistroFrequencia } from '../pages/FrequenciaPage';
+import { FrequenciaPage, type RegistroFrequencia } from '../pages/FrequenciaPage';
 
 const registrosAntesDaAtualizacao = new WeakMap<
   CustomWorld,
   RegistroFrequencia[]
 >();
+
+const urlsDaChamada = new WeakMap<CustomWorld, string>();
+
+async function salvarEGuardarUrl(world: CustomWorld): Promise<string> {
+  const url = world.page.url();
+  urlsDaChamada.set(world, url);
+  await world.frequenciaPage.completarESalvarChamada();
+  return url;
+}
+
+// O sistema pode redirecionar após salvar
+async function voltarParaChamada(world: CustomWorld): Promise<void> {
+  const url = urlsDaChamada.get(world);
+  assert.ok(url, 'A chamada ainda não foi salva neste cenário.');
+  await world.page.goto(url, { waitUntil: 'domcontentloaded' });
+}
+
+// Cria os registros pela própria interface e confirma que persistiram
+async function registrarPelaTela(
+  world: CustomWorld,
+  marcacoes: Array<'presente' | 'falta'>
+): Promise<void> {
+  for (const [indice, status] of marcacoes.entries()) {
+    await world.frequenciaPage.selecionarStatusAluno(indice, status);
+  }
+
+  await salvarEGuardarUrl(world);
+  await voltarParaChamada(world);
+
+  for (const [indice, status] of marcacoes.entries()) {
+    assert.equal(
+      await world.frequenciaPage.verificarStatusAluno(indice, status),
+      true,
+      `O registro "${status}" do aluno ${indice + 1} não persistiu após salvar.`
+    );
+  }
+}
 
 Given(
   'acessou a tela de chamada de uma turma vinculada com alunos matriculados',
@@ -34,59 +70,33 @@ Given(
 Given(
   'que existem registros de presença e falta salvos para a turma',
   async function (this: CustomWorld) {
-    const chave = `mock_frequencia_${configAmbiente.turmaValidaId}`;
-
-    await this.page.evaluate((storageKey) => {
-      localStorage.setItem(
-        storageKey,
-        JSON.stringify({
-          'aluno-1': 'presente',
-          'aluno-2': 'falta',
-        })
-      );
-    }, chave);
-
-    await this.page.reload({
-      waitUntil: 'domcontentloaded',
-    });
-
-    const registros = await this.frequenciaPage.obterRegistros();
-
-    assert.ok(
-      registros.some((registro) => registro.status === 'presente'),
-      'Não foi encontrado registro de presença.'
-    );
-
-    assert.ok(
-      registros.some((registro) => registro.status === 'falta'),
-      'Não foi encontrado registro de falta.'
-    );
+    await registrarPelaTela(this, ['presente', 'falta']);
   }
 );
 
 Given(
   'que todos os alunos da sessão estão sem marcação de frequência',
   async function (this: CustomWorld) {
-    const chave = `mock_frequencia_${configAmbiente.turmaValidaId}`;
+    // Usa uma sessão própria, na qual nenhum outro cenário salva
+    if (!configAmbiente.useMock) {
+      assert.ok(
+        configAmbiente.sessaoAulaSemRegistroId,
+        'Configure SESSAO_AULA_SEM_REGISTRO_ID no arquivo .env.'
+      );
 
-    await this.page.evaluate((storageKey) => {
-      localStorage.removeItem(storageKey);
-    }, chave);
-
-    await this.page.reload({
-      waitUntil: 'domcontentloaded',
-    });
+      await this.turmasPage.acessarSessaoDiretamentePorUrl(
+        configAmbiente.sessaoAulaSemRegistroId
+      );
+      await this.frequenciaPage.linhasAlunos.first().waitFor({ state: 'visible', timeout: 10000 });
+    }
 
     const registros = await this.frequenciaPage.obterRegistros();
 
-    assert.ok(
-      registros.length > 0,
-      'Nenhum aluno foi encontrado na chamada.'
-    );
+    assert.ok(registros.length > 0, 'Nenhum aluno foi encontrado na chamada.');
 
     assert.ok(
       registros.every((registro) => registro.status === ''),
-      'Existem alunos com frequência marcada antes do teste.'
+      'A sessão já possui marcações. Este cenário precisa de uma sessão de aula sem registros.'
     );
   }
 );
@@ -94,56 +104,14 @@ Given(
 Given(
   'que existem registros de frequência salvos para a turma',
   async function (this: CustomWorld) {
-    const chave = `mock_frequencia_${configAmbiente.turmaValidaId}`;
-
-    await this.page.evaluate((storageKey) => {
-      localStorage.setItem(
-        storageKey,
-        JSON.stringify({
-          'aluno-1': 'presente',
-          'aluno-2': 'falta',
-        })
-      );
-    }, chave);
-
-    await this.page.reload({
-      waitUntil: 'domcontentloaded',
-    });
-
-    const registros = await this.frequenciaPage.obterRegistros();
-
-    assert.ok(
-      registros.some((registro) => registro.status !== ''),
-      'Não existem registros de frequência previamente salvos.'
-    );
+    await registrarPelaTela(this, ['presente', 'falta']);
   }
 );
 
 Given(
   'que existe um aluno com frequência já registrada',
   async function (this: CustomWorld) {
-    const chave = `mock_frequencia_${configAmbiente.turmaValidaId}`;
-
-    await this.page.evaluate((storageKey) => {
-      localStorage.setItem(
-        storageKey,
-        JSON.stringify({
-          'aluno-1': 'presente',
-        })
-      );
-    }, chave);
-
-    await this.page.reload({
-      waitUntil: 'domcontentloaded',
-    });
-
-    const registros = await this.frequenciaPage.obterRegistros();
-
-    assert.equal(
-      registros[0]?.status,
-      'presente',
-      'O primeiro aluno deveria possuir presença registrada antes da alteração.'
-    );
+    await registrarPelaTela(this, ['presente']);
   }
 );
 
@@ -158,7 +126,7 @@ When(
 When(
   'salva a chamada',
   async function (this: CustomWorld) {
-    await this.frequenciaPage.salvarChamada();
+    await salvarEGuardarUrl(this);
   }
 );
 
@@ -186,6 +154,7 @@ When(
 When(
   'atualiza a página no navegador',
   async function (this: CustomWorld) {
+    await voltarParaChamada(this);
     const registros = await this.frequenciaPage.obterRegistros();
 
     registrosAntesDaAtualizacao.set(this, registros);
@@ -206,17 +175,20 @@ When(
 Then(
   'os registros de presença e falta devem ser salvos corretamente',
   async function (this: CustomWorld) {
-    const registros = await this.frequenciaPage.obterRegistros();
+    const url = urlsDaChamada.get(this);
+    assert.ok(url && this.context, 'A chamada ainda não foi salva neste cenário.');
 
-    assert.ok(
-      registros.some((registro) => registro.status === 'presente'),
-      'Nenhum aluno foi marcado como presente.'
-    );
+    // Relê do servidor em outra aba, para não perder a mensagem exibida na atual
+    const aba = await this.context.newPage();
+    try {
+      await aba.goto(url, { waitUntil: 'domcontentloaded' });
+      const registros = await new FrequenciaPage(aba).obterRegistros();
 
-    assert.ok(
-      registros.some((registro) => registro.status === 'falta'),
-      'Nenhum aluno foi marcado como falta.'
-    );
+      assert.equal(registros[0]?.status, 'presente', 'A presença do aluno 1 não foi salva.');
+      assert.equal(registros[1]?.status, 'falta', 'A falta do aluno 2 não foi salva.');
+    } finally {
+      await aba.close();
+    }
   }
 );
 
@@ -320,6 +292,7 @@ Then(
 Then(
   'o novo status deve ser exibido para o aluno',
   async function (this: CustomWorld) {
+    await voltarParaChamada(this);
     const registros = await this.frequenciaPage.obterRegistros();
 
     assert.equal(

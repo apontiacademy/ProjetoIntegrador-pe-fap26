@@ -44,7 +44,12 @@ Then('deve visualizar as informações do professor associado', async function (
     false,
     'Erro fatal ao exibir detalhes da turma (BUG-03).'
   );
-  const secaoProfessor = this.page.getByText(/professor/i).first();
+  // Só o conteúdo principal e visível: ignora o item "Professor" do menu de perfil
+  const secaoProfessor = this.page
+    .locator('main')
+    .getByText(/professor/i)
+    .filter({ visible: true })
+    .first();
   await secaoProfessor.waitFor({ state: 'visible', timeout: 10000 });
   assert.equal(await secaoProfessor.isVisible(), true);
 });

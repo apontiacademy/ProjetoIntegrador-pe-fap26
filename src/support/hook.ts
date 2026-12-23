@@ -10,7 +10,21 @@ import { instalarMockAmbiente } from './mockAmbiente';
 
 setDefaultTimeout(45 * 1000);
 
-Before(async function (this: CustomWorld) {
+// Cenários que dependem de dados opcionais do .env: sem o valor, são pulados
+const dadosExigidos: Record<string, string | number | boolean> = {
+  '@CT-04': configAmbiente.totalAlunosEsperado,
+  '@CT-09': configAmbiente.totalAlunosEsperado,
+  '@CT-10': configAmbiente.totalAlunosEsperado,
+  '@CT-13': configAmbiente.sessaoAulaNaoVinculadaId,
+  '@CT-14': configAmbiente.turmaSemAlunosId,
+  '@CT-15': configAmbiente.useMock || configAmbiente.sessaoAulaSemRegistroId,
+};
+
+Before(async function (this: CustomWorld, { pickle }): Promise<string | void> {
+  if (pickle.tags.some(({ name }) => name in dadosExigidos && !dadosExigidos[name])) {
+    return 'skipped';
+  }
+
   this.browser = await iniciarNavegador();
   this.context = await this.browser.newContext();
 
