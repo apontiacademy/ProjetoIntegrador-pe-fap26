@@ -1,4 +1,10 @@
+
 import { Page } from 'playwright';
+
+export type RegistroFrequencia = {
+  aluno: string;
+  status: string;
+};
 
 export class FrequenciaPage {
   constructor(private readonly page: Page) {}
@@ -8,7 +14,9 @@ export class FrequenciaPage {
   }
 
   get botaoSalvarChamada() {
-    return this.page.getByRole('button', { name: /Salvar|Registrar Frequência|Gravar/i }).first();
+    return this.page.getByRole('button', {
+      name: /Salvar|Registrar Frequência|Gravar/i,
+    }).first();
   }
 
   get mensagemSemAlunos() {
@@ -28,61 +36,125 @@ export class FrequenciaPage {
   }
 
   async contarAlunosExibidos(): Promise<number> {
-    await this.page.waitForLoadState('domcontentloaded');
     return this.linhasAlunos.count();
   }
 
+  async obterRegistros(): Promise<RegistroFrequencia[]> {
+    return this.linhasAlunos.evaluateAll((linhas) =>
+      linhas.map((linha) => {
+        const nome = linha.querySelector('td')?.textContent?.trim() ?? '';
+        const marcado = linha.querySelector<HTMLInputElement>(
+          'input[type="radio"]:checked'
+        );
+
+        return {
+          aluno: nome,
+          status: marcado?.value ?? '',
+        };
+      })
+    );
+  }
+
+  async selecionarStatusAluno(
+    indice: number,
+    status: 'presente' | 'falta'
+  ): Promise<void> {
+    const linha = this.linhasAlunos.nth(indice);
+
+    await linha.waitFor({ state: 'visible', timeout: 10000 });
+
+    const opcao = linha.locator(`input[type="radio"][value="${status}"]`);
+
+    await opcao.check();
+  }
+
+  async verificarStatusAluno(
+    indice: number,
+    statusEsperado: 'presente' | 'falta'
+  ): Promise<boolean> {
+    const linha = this.linhasAlunos.nth(indice);
+    const opcao = linha.locator(
+      `input[type="radio"][value="${statusEsperado}"]`
+    );
+
+    return opcao.isChecked();
+  }
+
   async marcarPresencaPrimeiroAluno(): Promise<void> {
-    const primeiraLinha = this.linhasAlunos.first();
-    await primeiraLinha.waitFor({ state: 'visible', timeout: 10000 });
-    await primeiraLinha.locator('input[type="radio"], input[type="checkbox"], button').first().click();
+    await this.selecionarStatusAluno(0, 'presente');
   }
 
   async alternarStatusPrimeiroAluno(): Promise<void> {
-    const primeiraLinha = this.linhasAlunos.first();
-    await primeiraLinha.waitFor({ state: 'visible', timeout: 10000 });
-    const opcoes = primeiraLinha.locator('input[type="radio"], input[type="checkbox"], button');
-    if ((await opcoes.count()) > 1) {
-      await opcoes.nth(1).click();
-    } else {
-      await opcoes.first().click();
-    }
+    await this.selecionarStatusAluno(0, 'falta');
   }
 
   async possuiMarcacaoVisivelNaPrimeiraLinha(): Promise<boolean> {
-    const marcado = this.linhasAlunos.first().locator('input:checked, [aria-checked="true"]').first();
-    await marcado.waitFor({ state: 'visible', timeout: 10000 });
+    const marcado = this.linhasAlunos
+      .first()
+      .locator('input[type="radio"]:checked');
+
     return marcado.isVisible();
   }
 
   async salvarChamada(): Promise<void> {
-    await this.botaoSalvarChamada.waitFor({ state: 'visible', timeout: 10000 });
+    await this.botaoSalvarChamada.waitFor({
+      state: 'visible',
+      timeout: 10000,
+    });
+
     await this.botaoSalvarChamada.click();
-    await this.page.waitForLoadState('domcontentloaded');
   }
 
   async abrirHistoricoFrequencia(): Promise<void> {
     const linkHistorico = this.page
       .getByRole('link', { name: /histórico|frequência|resumo/i })
-      .or(this.page.getByRole('tab', { name: /histórico|frequência|resumo/i }))
+      .or(
+        this.page.getByRole('tab', {
+          name: /histórico|frequência|resumo/i,
+        })
+      )
       .first();
-    await linkHistorico.waitFor({ state: 'visible', timeout: 10000 });
+
+    await linkHistorico.waitFor({
+      state: 'visible',
+      timeout: 10000,
+    });
+
     await linkHistorico.click();
-    await this.page.waitForLoadState('domcontentloaded');
   }
 
   async adicionarNovaAula(dataAula: string): Promise<void> {
-    const botaoNovaAula = this.page.getByRole('button', { name: /Adicionar Aula|Nova Aula|Nova Sessão/i }).first();
-    await botaoNovaAula.waitFor({ state: 'visible', timeout: 10000 });
+    const botaoNovaAula = this.page
+      .getByRole('button', {
+        name: /Adicionar Aula|Nova Aula|Nova Sessão/i,
+      })
+      .first();
+
+    await botaoNovaAula.waitFor({
+      state: 'visible',
+      timeout: 10000,
+    });
+
     await botaoNovaAula.click();
 
-    const campoData = this.page.locator('input[type="date"], input[name*="data"], input[placeholder*="data" i]').first();
-    await campoData.waitFor({ state: 'visible', timeout: 10000 });
+    const campoData = this.page
+      .locator(
+        'input[type="date"], input[name*="data"], input[placeholder*="data" i]'
+      )
+      .first();
+
+    await campoData.waitFor({
+      state: 'visible',
+      timeout: 10000,
+    });
+
     await campoData.fill(dataAula);
   }
 
   async confirmarCadastroAula(): Promise<void> {
-    await this.page.getByRole('button', { name: /Confirmar|Salvar|Criar/i }).last().click();
-    await this.page.waitForLoadState('domcontentloaded');
+    await this.page
+      .getByRole('button', { name: /Confirmar|Salvar|Criar/i })
+      .last()
+      .click();
   }
 }

@@ -48,7 +48,7 @@ Given('que existem registros de presença e falta salvos para a turma', async fu
 
   await this.page.reload({ waitUntil: 'domcontentloaded' });
 
-  const registros = await obterRegistros.call(this);
+  const registros = await this.frequenciaPage.obterRegistros();
 
   assert.ok(
     registros.some((registro) => registro.status === 'presente'),
@@ -70,7 +70,7 @@ Given('que todos os alunos da sessão estão sem marcação de frequência', asy
 
   await this.page.reload({ waitUntil: 'domcontentloaded' });
 
-  const registros = await obterRegistros.call(this);
+  const registros = await this.frequenciaPage.obterRegistros();
 
   assert.ok(registros.length > 0, 'Nenhum aluno encontrado na chamada.');
 
@@ -95,7 +95,7 @@ Given('que existem registros de frequência salvos para a turma', async function
 
   await this.page.reload({ waitUntil: 'domcontentloaded' });
 
-  const registros = await obterRegistros.call(this);
+  const registros = await this.frequenciaPage.obterRegistros();
 
   assert.ok(
     registros.some((registro) => registro.status !== ''),
@@ -117,7 +117,7 @@ Given('que existe um aluno com frequência já registrada', async function (this
 
   await this.page.reload({ waitUntil: 'domcontentloaded' });
 
-  const registros = await obterRegistros.call(this);
+  const registros = await this.frequenciaPage.obterRegistros();
 
   assert.equal(
     registros[0]?.status,
@@ -162,7 +162,7 @@ When('o professor altera o status de frequência desse aluno', async function (t
 });
 
 Then('os registros de presença e falta devem ser salvos corretamente', async function (this: CustomWorld) {
-  const registros = await obterRegistros.call(this);
+  const registros = await this.frequenciaPage.obterRegistros();
 
   assert.ok(
     registros.some((registro) => registro.status === 'presente'),
@@ -182,7 +182,7 @@ Then('o sistema deve exibir uma confirmação de salvamento', async function (th
 });
 
 Then('o sistema deve exibir os alunos e seus respectivos status de frequência', async function (this: CustomWorld) {
-  const registros = await obterRegistros.call(this);
+  const registros = await this.frequenciaPage.obterRegistros();
 
   assert.ok(registros.length > 0, 'O histórico não apresenta alunos.');
 
@@ -222,7 +222,7 @@ Then('deve exibir uma mensagem informando que existem marcações pendentes', as
 });
 
 Then('os mesmos registros de frequência devem continuar exibidos', async function (this: CustomWorld) {
-  const registros = await obterRegistros.call(this);
+  const registros = await this.frequenciaPage.obterRegistros();
 
   assert.ok(
     registros.some((registro) => registro.status === 'presente'),
@@ -236,7 +236,7 @@ Then('os mesmos registros de frequência devem continuar exibidos', async functi
 });
 
 Then('o novo status deve ser exibido para o aluno', async function (this: CustomWorld) {
-  const registros = await obterRegistros.call(this);
+  const registros = await this.frequenciaPage.obterRegistros();
 
   assert.equal(
     registros[0]?.status,
@@ -248,7 +248,7 @@ Then('o novo status deve ser exibido para o aluno', async function (this: Custom
 Then('a alteração deve permanecer salva após atualizar a página', async function (this: CustomWorld) {
   await this.page.reload({ waitUntil: 'domcontentloaded' });
 
-  const registros = await obterRegistros.call(this);
+  const registros = await this.frequenciaPage.obterRegistros();
 
   assert.equal(
     registros[0]?.status,
