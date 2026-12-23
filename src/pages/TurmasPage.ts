@@ -1,3 +1,4 @@
+
 import { Page } from 'playwright';
 import { configAmbiente } from '../data/usuarios';
 
@@ -23,12 +24,19 @@ export class TurmasPage {
 
   async acessarAreaTurmas(): Promise<void> {
     const linkTurmas = this.page.getByRole('link', { name: /^Turmas$/i }).first();
+
     if (await linkTurmas.isVisible()) {
-      await linkPorSeguranca(linkTurmas);
+      await linkTurmas.click();
     } else {
-      const rota = configAmbiente.useMock ? '/turmas' : '/inscription_call_course_units';
-      await this.page.goto(`${configAmbiente.baseUrl}${rota}`, { waitUntil: 'domcontentloaded' });
+      const rota = configAmbiente.useMock
+        ? '/turmas'
+        : '/inscription_call_course_units';
+
+      await this.page.goto(`${configAmbiente.baseUrl}${rota}`, {
+        waitUntil: 'domcontentloaded'
+      });
     }
+
     await this.page.waitForLoadState('domcontentloaded');
   }
 
@@ -42,6 +50,7 @@ export class TurmasPage {
 
     if (turmaId) {
       const linkPorId = this.page.locator(`a[href*="${turmaId}"]`).first();
+
       if (await linkPorId.isVisible()) {
         await linkPorId.click();
         await this.page.waitForLoadState('domcontentloaded');
@@ -52,13 +61,18 @@ export class TurmasPage {
     const primeiraTurma = this.page
       .getByRole('link', { name: /ver|acessar|detalhes|editar|turma/i })
       .first();
+
     await primeiraTurma.waitFor({ state: 'visible', timeout: 10000 });
     await primeiraTurma.click();
     await this.page.waitForLoadState('domcontentloaded');
   }
 
   async acionarAssociacaoProfessor(): Promise<void> {
-    await this.botaoAssociarProfessor.waitFor({ state: 'visible', timeout: 10000 });
+    await this.botaoAssociarProfessor.waitFor({
+      state: 'visible',
+      timeout: 10000
+    });
+
     await this.botaoAssociarProfessor.click();
     await this.page.waitForLoadState('domcontentloaded');
   }
@@ -68,6 +82,7 @@ export class TurmasPage {
 
     if (turmaId) {
       const linkPorId = this.page.locator(`a[href*="${turmaId}"]`).first();
+
       if (await linkPorId.isVisible()) {
         await linkPorId.click();
         await this.page.waitForLoadState('domcontentloaded');
@@ -76,19 +91,25 @@ export class TurmasPage {
 
     const acessoChamada = this.page
       .getByRole('link', { name: /Frequência|Chamada|Presença|Ata de Frequência/i })
-      .or(this.page.getByRole('button', { name: /Frequência|Chamada|Presença|Ata de Frequência/i }))
+      .or(
+        this.page.getByRole('button', {
+          name: /Frequência|Chamada|Presença|Ata de Frequência/i
+        })
+      )
       .first();
+
     await acessoChamada.waitFor({ state: 'visible', timeout: 10000 });
     await acessoChamada.click();
     await this.page.waitForLoadState('domcontentloaded');
   }
 
-  async acessarTurmaDiretamentePorUrl(turmaId: string): Promise<void> {
+  async acessarSessaoDiretamentePorUrl(sessaoId: string): Promise<void> {
     const rota = configAmbiente.useMock
-      ? `/turmas/${turmaId}/frequencia`
-      : `/class_sessions/${turmaId}/attendance_record`;
+      ? `/turmas/${sessaoId}/frequencia`
+      : `/class_sessions/${sessaoId}/attendance_record`;
+
     await this.page.goto(`${configAmbiente.baseUrl}${rota}`, {
-      waitUntil: 'domcontentloaded',
+      waitUntil: 'domcontentloaded'
     });
   }
 
@@ -97,8 +118,4 @@ export class TurmasPage {
       .getByText(/NoMethodError|Internal Server Error|500|We're sorry, but something went wrong/i)
       .isVisible();
   }
-}
-
-async function linkPorSeguranca(locator: ReturnType<Page['locator']>): Promise<void> {
-  await locator.click();
 }

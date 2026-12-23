@@ -1,5 +1,5 @@
 
-import { Page } from 'playwright';
+import type { Page } from 'playwright';
 
 export type RegistroFrequencia = {
   aluno: string;
@@ -20,19 +20,29 @@ export class FrequenciaPage {
   }
 
   get mensagemSemAlunos() {
-    return this.page.getByText(/nenhum aluno|não existem alunos|sem alunos/i).first();
+    return this.page
+      .getByText(/nenhum aluno|não existem alunos|sem alunos/i)
+      .first();
   }
 
   get mensagemSucesso() {
-    return this.page.getByText(/sucesso|atualizado|salvo|registrado/i).first();
+    return this.page
+      .getByText(/frequência salva|salvo com sucesso|registrado com sucesso/i)
+      .first();
   }
 
   get mensagemAlertaObrigatorio() {
-    return this.page.getByText(/obrigatório|selecione|preencha|atenção/i).first();
+    return this.page
+      .getByRole('alert')
+      .filter({ hasText: /selecione|preencha|marcação|presença|falta/i })
+      .first();
   }
 
   get mensagemErroData() {
-    return this.page.getByText(/data inválida|inválido|erro|não permitida/i).first();
+    return this.page
+      .getByRole('alert')
+      .filter({ hasText: /data inválida|data não permitida/i })
+      .first();
   }
 
   async contarAlunosExibidos(): Promise<number> {
@@ -43,6 +53,7 @@ export class FrequenciaPage {
     return this.linhasAlunos.evaluateAll((linhas) =>
       linhas.map((linha) => {
         const nome = linha.querySelector('td')?.textContent?.trim() ?? '';
+
         const marcado = linha.querySelector<HTMLInputElement>(
           'input[type="radio"]:checked'
         );
@@ -61,9 +72,14 @@ export class FrequenciaPage {
   ): Promise<void> {
     const linha = this.linhasAlunos.nth(indice);
 
-    await linha.waitFor({ state: 'visible', timeout: 10000 });
+    await linha.waitFor({
+      state: 'visible',
+      timeout: 10000,
+    });
 
-    const opcao = linha.locator(`input[type="radio"][value="${status}"]`);
+    const opcao = linha.locator(
+      `input[type="radio"][value="${status}"]`
+    );
 
     await opcao.check();
   }
@@ -73,6 +89,7 @@ export class FrequenciaPage {
     statusEsperado: 'presente' | 'falta'
   ): Promise<boolean> {
     const linha = this.linhasAlunos.nth(indice);
+
     const opcao = linha.locator(
       `input[type="radio"][value="${statusEsperado}"]`
     );
@@ -107,10 +124,12 @@ export class FrequenciaPage {
 
   async abrirHistoricoFrequencia(): Promise<void> {
     const linkHistorico = this.page
-      .getByRole('link', { name: /histórico|frequência|resumo/i })
+      .getByRole('link', {
+        name: /histórico de frequência|histórico/i,
+      })
       .or(
         this.page.getByRole('tab', {
-          name: /histórico|frequência|resumo/i,
+          name: /histórico de frequência|histórico/i,
         })
       )
       .first();
@@ -153,7 +172,9 @@ export class FrequenciaPage {
 
   async confirmarCadastroAula(): Promise<void> {
     await this.page
-      .getByRole('button', { name: /Confirmar|Salvar|Criar/i })
+      .getByRole('button', {
+        name: /Confirmar|Salvar|Criar/i,
+      })
       .last()
       .click();
   }

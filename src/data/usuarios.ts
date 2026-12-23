@@ -1,3 +1,4 @@
+
 import 'dotenv/config';
 
 export type PerfilUsuario = 'Professor' | 'Gestor da Unidade';
@@ -12,6 +13,7 @@ export const configAmbiente = {
   email: process.env.FAP_EMAIL || process.env.TEST_EMAIL || (useMock ? 'professor.mock@fap.local' : ''),
   senha: process.env.FAP_SENHA || process.env.TEST_PASSWORD || (useMock ? 'mock-senha' : ''),
   turmaValidaId: process.env.TURMA_VALIDA_ID || (useMock ? 'turma-1' : ''),
+  sessaoAulaVinculadaId: process.env.SESSAO_AULA_VINCULADA_ID || (useMock ? 'sessao-1' : ''),
   turmaSemAlunosId: process.env.TURMA_VAZIA_ID || (useMock ? 'turma-vazia' : ''),
   turmaNaoVinculadaId: process.env.TURMA_NAO_VINCULADA_ID || (useMock ? 'turma-nao-vinculada' : ''),
   totalAlunosEsperado: Number(process.env.TOTAL_ALUNOS_TURMA || (useMock ? 3 : 0)),
