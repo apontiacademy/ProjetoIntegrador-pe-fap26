@@ -47,12 +47,12 @@ Then('o sistema deve impedir que o gestor registre, altere ou salve chamadas', a
 
 When('o professor tenta acessar diretamente a frequência de uma turma não vinculada', async function (this: CustomWorld) {
   assert.ok(
-    configAmbiente.turmaNaoVinculadaId,
-    'Configure TURMA_NAO_VINCULADA_ID no arquivo .env.'
+    configAmbiente.sessaoAulaNaoVinculadaId,
+    'Configure SESSAO_AULA_NAO_VINCULADA_ID no arquivo .env.'
   );
 
   await this.turmasPage.acessarSessaoDiretamentePorUrl(
-    configAmbiente.turmaNaoVinculadaId
+    configAmbiente.sessaoAulaNaoVinculadaId
   );
 });
 
@@ -67,7 +67,7 @@ Then('o sistema deve bloquear o acesso à chamada da turma', async function (thi
     .catch(() => false);
 
   const urlAtual = this.page.url();
-  const redirecionou = !urlAtual.includes(configAmbiente.turmaNaoVinculadaId);
+  const redirecionou = !urlAtual.includes(configAmbiente.sessaoAulaNaoVinculadaId);
   const semBotaoSalvar = !(await this.frequenciaPage.botaoSalvarChamada.isVisible());
 
   const titulo = await this.page.title().catch(() => '');

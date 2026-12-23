@@ -1,3 +1,4 @@
+
 import { BrowserContext } from 'playwright';
 import { configAmbiente } from '../data/usuarios';
 
@@ -244,7 +245,7 @@ export async function instalarMockAmbiente(context: BrowserContext): Promise<voi
       });
     }
 
-    if (pathname === `/turmas/${configAmbiente.turmaNaoVinculadaId}/frequencia`) {
+    if (pathname === `/turmas/${configAmbiente.sessaoAulaNaoVinculadaId}/frequencia`) {
       return route.fulfill({
         status: 403,
         contentType: 'text/html; charset=utf-8',
