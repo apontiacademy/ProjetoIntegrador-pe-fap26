@@ -23,10 +23,10 @@ São usados dois perfis: **Professor** e **Gestor da Unidade**.
 | Login | CT-01, 02 | Aprovados |
 | Turmas e permissões | CT-03, 11, 12 | Aprovados |
 | Lista de estudantes de turma vazia | CT-14 | Aprovado |
-| Detalhes da turma (Gestor) | CT-08 | Falhou: link da turma não encontrado |
+| Detalhes da turma (Gestor) | CT-08 | Aprovado |
 | Registrar, salvar, manter e editar frequência | CT-05, 16, 17 | Aprovados |
 | Histórico de frequência | CT-06 | Falhou: tela não identificada |
-| Associar professor à turma | CT-07 | Falhou: link da turma não encontrado |
+| Associar professor à turma | CT-07 | Aprovado |
 | Cadastro de aulas | CT-18, 19 | Falharam: função não encontrada no perfil Professor |
 | Lista de alunos, permissões e validação | CT-04, 09, 10, 13, 15 | Não testados: faltam dados no `.env` |
 
@@ -73,6 +73,7 @@ Copie `.env.example` para `.env` e preencha:
 | `SESSAO_AULA_NAO_VINCULADA_ID` | Sessão de outro professor (CT-13) |
 | `TURMA_VAZIA_ID` | ID de uma turma sem estudantes (CT-14) |
 | `TOTAL_ALUNOS_TURMA` | Total de alunos esperado (CT-04, 09, 10) |
+| `PROFESSORES_TESTE` | Opcional. Nomes ou e-mails separados por vírgula; o CT-07 vincula o primeiro que não estiver na turma |
 
 O ID da sessão é o número da URL `/class_sessions/ID/attendance_record`. Cenários sem os dados opcionais são pulados.
 
@@ -86,6 +87,7 @@ Comandos:
 ## Cuidados
 
 - Os testes **gravam dados de verdade**. Use apenas turmas e sessões de teste.
+- Cada execução aprovada do CT-07 vincula um professor. Não foi encontrada opção de excluir o vínculo, apenas ativar e inativar.
 - Para salvar, o teste escolhe a primeira disciplina e marca como presentes os alunos sem marcação.
 - Não envie ao repositório o `.env`, senhas ou prints com dados pessoais.
 
