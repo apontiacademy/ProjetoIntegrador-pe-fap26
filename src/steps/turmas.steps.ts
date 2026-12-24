@@ -21,6 +21,7 @@ Then('o sistema deve exibir as turmas associadas ao seu perfil', async function 
 When('o gestor seleciona uma turma e tenta associar um professor', async function (this: CustomWorld) {
   await this.turmasPage.abrirDetalhesTurma();
   await this.turmasPage.acionarAssociacaoProfessor();
+  this.professorVinculado = await this.turmasPage.vincularProfessor();
 });
 
 Then('o professor deve ser associado à turma com sucesso', async function (this: CustomWorld) {
@@ -29,9 +30,9 @@ Then('o professor deve ser associado à turma com sucesso', async function (this
     false,
     'Erro fatal no servidor ao associar professor à turma (BUG-03 / NoMethodError).'
   );
-  const confirmacao = this.page.getByText(/sucesso|associado|vinculado/i).first();
-  await confirmacao.waitFor({ state: 'visible', timeout: 10000 });
-  assert.equal(await confirmacao.isVisible(), true);
+  assert.ok(this.professorVinculado, 'Nenhum professor foi selecionado.');
+  const linha = this.turmasPage.linhaProfessor(this.professorVinculado);
+  await linha.waitFor({ state: 'visible', timeout: 10000 });
 });
 
 When('o gestor acessa os detalhes de uma turma', async function (this: CustomWorld) {

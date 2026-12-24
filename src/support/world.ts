@@ -11,6 +11,7 @@ export class CustomWorld extends World {
   loginPage!: LoginPage;
   turmasPage!: TurmasPage;
   frequenciaPage!: FrequenciaPage;
+  professorVinculado?: string;
 
   constructor(options: IWorldOptions) {
     super(options);

@@ -48,17 +48,32 @@ export class TurmasPage {
   async abrirDetalhesTurma(turmaId = configAmbiente.turmaValidaId): Promise<void> {
     await this.acessarChamadasInscricaoComoGestor();
 
-    // Ambiente real: lista de chamadas -> detalhe da chamada -> detalhe da turma
+    // Ambiente real: lista de chamadas -> primeira chamada que tenha turma -> detalhe da turma
     if (!configAmbiente.useMock) {
-      for (const destino of ['/inscription_calls/', '/inscription_call_course_units/']) {
-        await this.page
-          .locator(`main a[href^="${destino}"][aria-label="Visualizar"]`)
-          .first()
-          .click({ timeout: 10000 });
-        await this.page.waitForURL((url) => url.pathname.startsWith(destino), { timeout: 15000 });
-        await this.page.waitForLoadState('domcontentloaded');
+      const chamadas = this.page.locator('main a[href^="/inscription_calls/"][aria-label="Visualizar"]');
+      await chamadas.first().waitFor({ state: 'visible', timeout: 10000 });
+      const enderecos = await chamadas.evaluateAll((links) => links.map((a) => a.getAttribute('href') ?? ''));
+
+      // A chamada mais recente pode ainda não ter turmas, então tenta as seguintes
+      for (const endereco of enderecos) {
+        await this.page.goto(`${configAmbiente.baseUrl}${endereco}`, { waitUntil: 'domcontentloaded' });
+
+        const turma = this.page
+          .locator('main a[href^="/inscription_call_course_units/"][aria-label="Visualizar"]')
+          .first();
+        const temTurma = await turma
+          .waitFor({ state: 'visible', timeout: 3000 })
+          .then(() => true, () => false);
+
+        if (temTurma) {
+          await turma.click();
+          await this.page.waitForURL((url) => url.pathname.startsWith('/inscription_call_course_units/'), { timeout: 15000 });
+          await this.page.waitForLoadState('domcontentloaded');
+          return;
+        }
       }
-      return;
+
+      assert.fail(`Nenhuma das ${enderecos.length} chamadas da primeira página tem turma.`);
     }
 
     if (turmaId) {
@@ -88,6 +103,41 @@ export class TurmasPage {
 
     await this.botaoAssociarProfessor.click();
     await this.page.waitForLoadState('domcontentloaded');
+  }
+
+  // Vincula o primeiro professor da lista que ainda não está na turma e devolve o nome dele
+  async vincularProfessor(): Promise<string> {
+    const candidatos = (process.env.PROFESSORES_TESTE || `${configAmbiente.email},Gabriel Freire`)
+      .split(',')
+      .map((item) => item.trim())
+      .filter(Boolean);
+
+    await this.page.locator('.multiselect__tags').filter({ hasText: /Digite o Nome ou E-mail/i }).click();
+    const busca = this.page.getByRole('textbox', { name: /Digite o Nome ou E-mail/i });
+    let nome = '';
+
+    for (const candidato of candidatos) {
+      await busca.fill(candidato);
+      const opcao = this.page.locator('.multiselect__option').filter({ hasText: candidato }).first();
+      await opcao.waitFor({ state: 'visible', timeout: 10000 });
+      const nomeEncontrado = (await opcao.innerText()).split('|')[0].trim();
+
+      if ((await this.linhaProfessor(nomeEncontrado).count()) === 0) {
+        nome = nomeEncontrado;
+        await opcao.click();
+        break;
+      }
+    }
+
+    assert.ok(nome, 'Todos os professores de PROFESSORES_TESTE já estão vinculados à turma.');
+
+    await this.page.getByRole('link', { name: /Confirmar Vínculo/i }).click();
+    await this.page.getByRole('link', { name: /Confirmar Vínculo/i }).waitFor({ state: 'hidden', timeout: 10000 });
+    return nome;
+  }
+
+  linhaProfessor(nome: string) {
+    return this.page.locator('main table tbody tr').filter({ hasText: nome }).first();
   }
 
   async abrirFrequenciaDaTurma(turmaId = configAmbiente.turmaValidaId): Promise<void> {
