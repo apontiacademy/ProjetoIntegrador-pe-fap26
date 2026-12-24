@@ -22,6 +22,62 @@ npm install
 npx playwright install chromium
 ```
 
+## Execução com Docker
+
+O Docker executa a suíte Playwright com Chromium; ele **não hospeda a Plataforma FAP**. Os testes acessam exclusivamente o ambiente de testes remoto configurado no projeto. Não é necessário instalar Node.js no computador para usar esta opção.
+
+1. Instale e abra o [**Docker Desktop para Windows**](https://www.docker.com/products/docker-desktop/). Durante a instalação, habilite o backend WSL 2 caso seja solicitado e reinicie o computador se o instalador pedir.
+2. No PowerShell, na pasta do projeto, confirme que Docker está disponível:
+
+   ```powershell
+   docker --version
+   docker compose version
+   ```
+
+3. Crie o arquivo local de credenciais e preencha-o com a conta de teste autorizada:
+
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+
+   Edite `.env` e preencha `EMAIL` e `PASSWORD`. Mantenha `ALLOW_MUTATION_TESTS=false` para começar; não compartilhe nem versione esse arquivo.
+
+4. Construa a imagem do executor:
+
+   ```powershell
+   docker compose build
+   ```
+
+5. Confira se os testes foram encontrados, sem abrir navegador ou acessar o site:
+
+   ```powershell
+   docker compose run --rm e2e npm run test:list
+   ```
+
+6. Execute primeiro os testes de autenticação/leitura:
+
+   ```powershell
+   docker compose run --rm e2e npm run test:auth
+   ```
+
+   Para executar toda a suíte:
+
+   ```powershell
+   docker compose run --rm e2e
+   ```
+
+   Os relatórios ficam nas pastas `playwright-report/` e `test-results/` no computador. Testes de escrita continuam desabilitados por padrão; só habilite `ALLOW_MUTATION_TESTS=true` e informe um `TEST_CALL_ID` reservado ao Grupo 01 quando houver autorização explícita e dados fictícios `G01`.
+
+7. Para abrir o relatório HTML após a execução, inicie o servidor do relatório:
+
+   ```powershell
+   docker compose run --rm --service-ports e2e npx playwright show-report --host 0.0.0.0
+   ```
+
+   Acesse `http://localhost:9323` no navegador. Encerre o servidor com `Ctrl+C`.
+
+O arquivo `.env` é injetado no container em tempo de execução e excluído da imagem Docker. O container usa a mesma versão do Playwright definida no lockfile do projeto.
+
 ## 3. Configuração do arquivo `.env`
 
 1. Copie o arquivo `.env.example` para `.env` na raiz do projeto:

@@ -1,0 +1,9 @@
+.git
+node_modules
+.env
+.env.*
+!.env.example
+playwright-report
+test-results
+playwright/.auth
+.playwright-mcp

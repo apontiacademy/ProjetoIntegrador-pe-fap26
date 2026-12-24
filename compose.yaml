@@ -1,0 +1,13 @@
+services:
+  e2e:
+    build:
+      context: .
+    env_file:
+      - .env
+    environment:
+      ALLOW_MUTATION_TESTS: ${ALLOW_MUTATION_TESTS:-false}
+    volumes:
+      - ./playwright-report:/app/playwright-report
+      - ./test-results:/app/test-results
+    ports:
+      - "9323:9323"
