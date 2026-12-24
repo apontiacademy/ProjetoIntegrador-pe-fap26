@@ -119,7 +119,10 @@ export class TurmasPage {
     for (const candidato of candidatos) {
       await busca.fill(candidato);
       const opcao = this.page.locator('.multiselect__option').filter({ hasText: candidato }).first();
-      await opcao.waitFor({ state: 'visible', timeout: 10000 });
+      const encontrado = await opcao
+        .waitFor({ state: 'visible', timeout: 5000 })
+        .then(() => true, () => false);
+      if (!encontrado) continue; // nome inexistente na busca: tenta o próximo
       const nomeEncontrado = (await opcao.innerText()).split('|')[0].trim();
 
       if ((await this.linhaProfessor(nomeEncontrado).count()) === 0) {
@@ -129,7 +132,7 @@ export class TurmasPage {
       }
     }
 
-    assert.ok(nome, 'Todos os professores de PROFESSORES_TESTE já estão vinculados à turma.');
+    assert.ok(nome, 'Nenhum professor de PROFESSORES_TESTE está disponível: não encontrado na busca ou já vinculado.');
 
     await this.page.getByRole('link', { name: /Confirmar Vínculo/i }).click();
     await this.page.getByRole('link', { name: /Confirmar Vínculo/i }).waitFor({ state: 'hidden', timeout: 10000 });
