@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { Page } from 'playwright';
 import { configAmbiente } from '../data/usuarios';
 
@@ -104,24 +105,33 @@ export class TurmasPage {
       return;
     }
 
+    assert.ok(turmaId, 'ID da turma não informado. Confira o arquivo .env.');
     await this.acessarAreaTurmas();
 
-    if (turmaId) {
-      const linkPorId = this.page.locator(`a[href*="${turmaId}"]`).first();
+    // Compara o ID inteiro no endereço (o ID 12 não pode abrir a turma 123)
+    const idNoEndereco = new RegExp(`/${turmaId}(?=[/?#]|$)`);
+    const links = this.page.locator('a[href]');
+    await this.linksTurmas.first().waitFor({ state: 'visible', timeout: 10000 }).catch(() => undefined);
 
-      if (await linkPorId.isVisible()) {
-        await linkPorId.click();
-        await this.page.waitForLoadState('domcontentloaded');
-      }
-    }
+    const enderecos = await links.evaluateAll((itens) => itens.map((a) => a.getAttribute('href') ?? ''));
+    const indice = enderecos.findIndex((href) => idNoEndereco.test(href));
 
-    const acessoChamada = this.page
-      .getByRole('link', { name: /Frequência|Chamada|Presença|Ata de Frequência/i })
-      .or(
-        this.page.getByRole('button', {
-          name: /Frequência|Chamada|Presença|Ata de Frequência/i
-        })
-      )
+    // Sem o link, parar aqui: seguir adiante abriria a chamada de outra turma
+    assert.ok(
+      indice >= 0,
+      `Turma ${turmaId} não encontrada na lista do professor. Confira o ID, o vínculo e a paginação.`
+    );
+
+    await links.nth(indice).click();
+    await this.page.waitForURL((url) => idNoEndereco.test(url.pathname), { timeout: 15000 });
+    await this.page.waitForLoadState('domcontentloaded');
+
+    // Só o conteúdo principal, para não clicar em itens do menu
+    const conteudo = this.page.locator('main, [role="main"]').first();
+    const nome = /Frequência|Chamada|Presença|Ata de Frequência/i;
+    const acessoChamada = conteudo
+      .getByRole('link', { name: nome })
+      .or(conteudo.getByRole('button', { name: nome }))
       .first();
 
     await acessoChamada.waitFor({ state: 'visible', timeout: 10000 });

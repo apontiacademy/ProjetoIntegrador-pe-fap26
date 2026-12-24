@@ -28,7 +28,7 @@ Funcionalidade: Exibição de alunos matriculados na lista de chamada
     Então a quantidade de alunos exibidos deve corresponder ao total esperado
 
   @CT-14 @negativo @bloqueado @BUG-03
-  Cenário: Acessar frequência de turma sem alunos matriculados
+  Cenário: Consultar estudantes de turma sem alunos matriculados
     Dado que o professor possui uma turma vinculada sem alunos matriculados
-    Quando o professor acessa a tela de chamada da turma sem alunos
-    Então o sistema deve informar que não existem alunos disponíveis para a chamada
+    Quando o professor acessa a lista de estudantes da turma sem alunos
+    Então o sistema deve informar que não existem estudantes registrados na turma

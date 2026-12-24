@@ -28,7 +28,7 @@ export class FrequenciaPage {
 
   get mensagemSemAlunos() {
     return this.page
-      .getByText(/nenhum aluno|não existem alunos|sem alunos/i)
+      .getByText(/nenhum aluno|não existem (alunos|estudantes)|sem alunos/i)
       .first();
   }
 

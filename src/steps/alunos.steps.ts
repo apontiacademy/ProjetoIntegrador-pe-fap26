@@ -43,9 +43,23 @@ When('o professor acessa a tela de chamada da turma vinculada', async function (
   await this.turmasPage.abrirFrequenciaDaTurma(configAmbiente.turmaValidaId);
 });
 
-When('o professor acessa a tela de chamada da turma sem alunos', async function (this: CustomWorld) {
-  await this.turmasPage.abrirFrequenciaDaTurma(configAmbiente.turmaSemAlunosId);
+When('o professor acessa a lista de estudantes da turma sem alunos', async function (this: CustomWorld) {
+  // No ambiente real a turma vazia é consultada pela lista de estudantes (o mock usa a tela de chamada)
+  if (configAmbiente.useMock) {
+    await this.turmasPage.abrirFrequenciaDaTurma(configAmbiente.turmaSemAlunosId);
+    return;
+  }
+
+  const rota = `/inscription_call_course_units/${configAmbiente.turmaSemAlunosId}/students`;
+  await this.page.goto(`${configAmbiente.baseUrl}${rota}`, { waitUntil: 'domcontentloaded' });
+
+  assert.equal(
+    new URL(this.page.url()).pathname,
+    rota,
+    'O sistema não abriu a lista de estudantes. Confira o ID e o vínculo da turma.'
+  );
 });
+
 
 Then('todos os alunos esperados devem ser exibidos na lista de chamada', async function (this: CustomWorld) {
   await conferirTotalExibido(this);
@@ -59,7 +73,7 @@ Then('a quantidade de alunos exibidos deve corresponder ao total esperado', asyn
   await conferirTotalExibido(this);
 });
 
-Then('o sistema deve informar que não existem alunos disponíveis para a chamada', async function (this: CustomWorld) {
+Then('o sistema deve informar que não existem estudantes registrados na turma', async function (this: CustomWorld) {
   await this.frequenciaPage.mensagemSemAlunos.waitFor({ state: 'visible', timeout: 10000 });
   assert.equal(await this.frequenciaPage.mensagemSemAlunos.isVisible(), true);
 });
