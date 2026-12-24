@@ -263,7 +263,7 @@ Then(
 
     assert.match(
       mensagem ?? '',
-      /selecione|preencha|marcação|presença|falta/i,
+      /registros\s+de\s+frequência\s+devem\s+ser\s+informados|selecione\s+a\s+presença\s+ou\s+falta/i,
       'A mensagem apresentada não informa que existem marcações pendentes.'
     );
   }
