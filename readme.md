@@ -18,19 +18,27 @@ São usados dois perfis: **Professor** e **Gestor da Unidade**.
 
 ## Situação atual (24/12/2026)
 
+**16 cenários aprovados e 3 com falha**, de um total de 19. O resultado reúne execuções parciais.
+
 | Funcionalidade | Cenários | Situação |
 |---|---|---|
 | Login | CT-01, 02 | Aprovados |
-| Turmas e permissões | CT-03, 11, 12 | Aprovados |
-| Lista de estudantes de turma vazia | CT-14 | Aprovado |
-| Detalhes da turma (Gestor) | CT-08 | Aprovado |
-| Registrar, salvar, manter e editar frequência | CT-05, 16, 17 | Aprovados |
+| Turmas e permissões | CT-03, 11, 12, 13 | Aprovados |
+| Lista de estudantes | CT-04, 09, 10, 14 | Aprovados |
+| Detalhes da turma e associação de professor (Gestor) | CT-07, 08 | Aprovados |
+| Registrar, validar, manter e editar frequência | CT-05, 15, 16, 17 | Aprovados |
 | Histórico de frequência | CT-06 | Falhou: tela não identificada |
-| Associar professor à turma | CT-07 | Aprovado |
-| Cadastro de aulas | CT-18, 19 | Falharam: função não encontrada no perfil Professor |
-| Lista de alunos, permissões e validação | CT-04, 09, 10, 13, 15 | Não testados: faltam dados no `.env` |
+| Cadastro de aulas | CT-18, 19 | Falharam: opção não encontrada no perfil Professor |
 
 Os detalhes estão em [relatorios/relatorios-testes.md](relatorios/relatorios-testes.md).
+
+## Fluxo do usuário nos testes
+
+**Professor:** login → seleciona o perfil Professor → abre a chamada de uma aula da turma → escolhe a disciplina → marca presença ou falta de todos os alunos → salva → reabre a chamada e confere os registros.
+
+**Gestor da Unidade:** login → seleciona o perfil → Chamadas de Inscrição → abre uma chamada com turma → abre os detalhes da turma → Adicionar Professor(a) → busca o professor → Confirmar Vínculo.
+
+Nos cenários de chamada, o teste abre a aula diretamente pela URL (`SESSAO_AULA_VINCULADA_ID`), sem navegar pela lista de aulas.
 
 ## Tecnologias
 
@@ -84,14 +92,40 @@ Comandos:
     npx cucumber-js --tags "@CT-05"      # um cenário específico
     npm run test:dry                     # confere os passos sem executar
 
+## Massa de dados
+
+Os testes dependem de dados que já precisam existir no ambiente. Eles não criam turmas, aulas, alunos ou professores.
+
+| Dado | Exigência | Como obter |
+|---|---|---|
+| Usuário de teste | Perfis Professor e Gestor da Unidade | Solicitar à equipe |
+| `TURMA_VALIDA_ID` | Turma do professor, com pelo menos 2 alunos | Número da turma na URL |
+| `SESSAO_AULA_VINCULADA_ID` | Aula dessa turma; será alterada pelos testes | URL da chamada |
+| `SESSAO_AULA_SEM_REGISTRO_ID` | Aula sem nenhum aluno marcado | URL da chamada |
+| `SESSAO_AULA_NAO_VINCULADA_ID` | Aula existente de turma de outro professor | Perfil Gestor ou equipe |
+| `TURMA_VAZIA_ID` | Turma sem estudantes | Número da turma na URL |
+| `TOTAL_ALUNOS_TURMA` | Total em "Estudantes Aptos" | Contagem na tela de chamada |
+| `PROFESSORES_TESTE` | Professores ainda não vinculados à turma do CT-07 | Busca em Adicionar Professor(a) |
+
+Os IDs valem só para o ambiente em que foram obtidos. Se o banco de testes for recriado ou os dados mudarem, atualize o `.env`.
+
 ## Cuidados
 
-- Os testes **gravam dados de verdade**. Use apenas turmas e sessões de teste.
-- Cada execução aprovada do CT-07 vincula um professor. Não foi encontrada opção de excluir o vínculo, apenas ativar e inativar.
-- Para salvar, o teste escolhe a primeira disciplina e marca como presentes os alunos sem marcação.
+- Os testes **gravam dados de verdade**. Use apenas turmas e aulas de teste.
+- Cada execução aprovada do CT-07 vincula um professor. Não foi encontrada opção de excluir o vínculo, apenas ativar e inativar. A lista de professores disponíveis se esgota.
+- Para rodar sem consumir um professor: `npx cucumber-js --tags "not @CT-07"`.
+- Para salvar, o teste escolhe a primeira disciplina (se não houver uma) e marca como presentes os alunos sem marcação.
+- Não salve a aula usada no CT-15: ela deixa de servir ao cenário.
 - Não envie ao repositório o `.env`, senhas ou prints com dados pessoais.
 
 ## Limitações conhecidas
 
+- CT-06, 18 e 19 dependem de a equipe definir onde ficam o histórico e o cadastro de aulas.
+- CT-04, 09 e 10 comparam apenas a quantidade de alunos. Não conferem nomes nem elegibilidade.
+- CT-08 confirma que há conteúdo sobre professor e a opção de associação, sem conferir quem está associado.
+- CT-12 verifica que não há botão de salvar na lista de chamadas de inscrição. Não tenta abrir a chamada de uma aula pela URL.
+- CT-13 aceita redirecionamento ou "não encontrada" como bloqueio. Um ID inexistente também passaria.
+- CT-14 consulta a lista de estudantes, não a tela de chamada da turma vazia.
+- Algumas marcações `@bloqueado` e `@BUG-03` dos arquivos `.feature` estão desatualizadas.
 - O CI do GitHub Actions não fornece credenciais aos testes.
 - O mock (`USE_MOCK=true`) não acompanha o seletor de perfil atual.
