@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "playwright": {
+      "command": "cmd",
+      "args": [
+        "/c",
+        "npx",
+        "-y",
+        "@playwright/mcp@latest",
+        "--blocked-origins",
+        "https://fap.softexpe.org.br;https://www.fap.softexpe.org.br"
+      ]
+    }
+  }
+}
