@@ -12,6 +12,7 @@ Suíte de testes automatizados end-to-end com **Playwright** para o módulo de *
 
 - **Node.js** `v18+` (`v22` recomendado)
 - **npm** (instalado junto com o Node.js)
+- **Alternativa via container:** **Docker Desktop** (dispensa a instalação local do Node.js; veja a seção [2.1 Execução com Docker](#21-execução-com-docker))
 
 ## 2. Instalação
 
@@ -22,7 +23,7 @@ npm install
 npx playwright install chromium
 ```
 
-## Execução com Docker
+## 2.1 Execução com Docker
 
 O Docker executa a suíte Playwright com Chromium; ele **não hospeda a Plataforma FAP**. Os testes acessam exclusivamente o ambiente de testes remoto configurado no projeto. Não é necessário instalar Node.js no computador para usar esta opção.
 
@@ -163,12 +164,26 @@ O arquivo `.env` é injetado no container em tempo de execução e excluído da 
 
 ---
 
-## 6. Estrutura do projeto
+## 6. Integração Contínua (CI — GitHub Actions)
+
+O repositório conta com pipeline automatizado no **GitHub Actions** definido em [`.github/workflows/ci.yml`](.github/workflows/ci.yml) e detalhado em [`docs/CI.md`](docs/CI.md):
+
+- **Gatilhos:** `push` nas branches `main` e `Matricula`, `pull_request` para `main` e execução manual (`workflow_dispatch`).
+- **Ambiente:** `ubuntu-latest`, Node.js `20` (com cache npm), `timeout-minutes: 60`, `npm ci`, `npx playwright install --with-deps chromium` e `npx playwright test` com `CI=true` (2 retentativas, `forbidOnly`, `trace: 'on-first-retry'` e 1 worker).
+- **Credenciais e segurança:** `EMAIL` e `PASSWORD` configurados via **GitHub Secrets**; `TEST_CALL_ID` opcional via **GitHub Variables** (`vars.TEST_CALL_ID`); `ALLOW_MUTATION_TESTS` fixado em `'false'` no workflow (o CI não altera registros no ambiente de testes).
+- **Relatório:** a pasta `playwright-report/` é publicada como artefato `playwright-report` com retenção de **14 dias** (`if: ${{ !cancelled() }}`).
+
+---
+
+## 7. Estrutura do projeto
 
 ```text
 .
 ├── .agents/plugins/playwright-mcp/   # Plugin de workspace do Playwright MCP e regras de uso
+├── .github/workflows/
+│   └── ci.yml                        # Workflow GitHub Actions (Testes E2E - Playwright)
 ├── docs/
+│   ├── CI.md                         # Documentação da integração contínua (GitHub Actions)
 │   └── Plano de Testes - Grupo 1.pdf # Documento oficial do plano de testes do Grupo 01
 ├── fixtures/
 │   ├── auth.fixture.ts               # Fixtures gestorPage e supervisorPage (restaura perfil ao final)
@@ -187,15 +202,18 @@ O arquivo `.env` é injetado no container em tempo de execução e excluído da 
 │   ├── inscricoes-cadastro-edicao.spec.ts # MAT-01, MAT-06, MAT-09 e MAT-15
 │   ├── matricula-status-vagas.spec.ts     # MAT-02..05, MAT-08, MAT-11, MAT-13, MAT-17..19
 │   └── matricula-excecoes-pv.spec.ts      # MAT-12, MAT-14 e MAT-16
+├── .dockerignore                     # Exclusões do build Docker (.env, .git, node_modules, relatórios)
 ├── .env.example                      # Modelo de variáveis de ambiente (formato dotenv)
+├── compose.yaml                      # Serviço e2e com volumes de relatórios e porta 9323
 ├── CONTEXT.md                        # Contexto funcional, técnico e regras anti-alucinação
+├── Dockerfile                        # Imagem do executor Playwright (mcr.microsoft.com/playwright:v1.66.1-noble)
 ├── package.json                      # Scripts npm e dependências do projeto
 └── playwright.config.ts              # Configuração do Playwright (baseURL, timeout, dotenv, worker único)
 ```
 
 ---
 
-## 7. Regras de segurança e boas práticas do Grupo 01
+## 8. Regras de segurança e boas práticas do Grupo 01
 
 - **Isolamento de ambiente:** nunca aponte scripts ou comandos para ambiente de produção. Use exclusivamente `https://test-fap.softexpe.org.br/`.
 - **Massa de dados fictícia:** utilize exclusivamente registros com prefixo **`G01`** (gerados via `helpers/testData.ts`) para evitar colisão com outras equipes.
@@ -205,7 +223,7 @@ O arquivo `.env` é injetado no container em tempo de execução e excluído da 
 
 ---
 
-## 8. Solução de problemas comuns
+## 9. Solução de problemas comuns
 
 - **`injected env (0) from .env` ou erro `Credenciais ausentes no ambiente`:**
   - Confira se o `.env` usa **`=`** (`EMAIL=...` e `PASSWORD=...`) e não `:`.

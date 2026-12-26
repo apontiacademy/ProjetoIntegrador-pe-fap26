@@ -239,7 +239,23 @@ Ordem da jornada na plataforma: **Inscrição (G05)** $\rightarrow$ **Matrícula
 
 * **Navegador obrigatório:** Google Chrome (desktop). **Testes livres:** Vivaldi, Brave e Opera.
 
-* **Infraestrutura de apoio:** Ambientes locais inicialmente, com padronização planejada via **Docker Compose**.
+* **Infraestrutura de apoio (Local e Docker Compose):**
+
+  * Execução local com Node.js + Playwright (`npm test`, `npm run test:auth`, `npm run test:list`, `npm run report`) e execução padronizada em container via `Dockerfile` (`mcr.microsoft.com/playwright:v1.66.1-noble`), `compose.yaml` (serviço `e2e`) e `.dockerignore` (commit `0efd6dd`).
+
+  * O container **não hospeda a Plataforma FAP**; executa a suíte Playwright (Chromium) contra `https://test-fap.softexpe.org.br/`, injeta `.env` apenas em tempo de execução (excluído da imagem via `.dockerignore`), mantém `ALLOW_MUTATION_TESTS` em `false` por padrão, monta os volumes `./playwright-report` e `./test-results` e expõe a porta `9323` para visualização do relatório HTML (`--service-ports`).
+
+* **Integração Contínua (CI — GitHub Actions):**
+
+  * Workflow `.github/workflows/ci.yml` (`Testes E2E (Playwright)`) documentado em `docs/CI.md` (commit `5721603`).
+
+  * Gatilhos: `push` nas branches `main` e `Matricula`, `pull_request` para `main` e acionamento manual (`workflow_dispatch`).
+
+  * Ambiente: `ubuntu-latest`, Node.js `20` (cache npm), `timeout-minutes: 60`, `npm ci`, `npx playwright install --with-deps chromium` e `npx playwright test` com `CI=true` (2 retentativas, `forbidOnly`, `trace: 'on-first-retry'` e execução sequencial com 1 worker).
+
+  * Segurança e credenciais: `EMAIL` e `PASSWORD` via GitHub Secrets, `TEST_CALL_ID` opcional via GitHub Variables (`vars.TEST_CALL_ID`) e `ALLOW_MUTATION_TESTS` fixado em `'false'` no workflow (somente leitura no CI).
+
+  * Evidências no CI: upload automático da pasta `playwright-report/` como artefato `playwright-report` com retenção de 14 dias (`if: ${{ !cancelled() }}`).
 
 * **Gestão de Defeitos:** **Jira**.
 

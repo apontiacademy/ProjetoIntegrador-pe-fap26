@@ -59,3 +59,7 @@ A variável `ALLOW_MUTATION_TESTS` está fixada em `false` no workflow. Assim, o
 2. Selecione o run desejado.
 3. Na seção **Artifacts**, baixe o `playwright-report`.
 4. Extraia o arquivo e abra o `index.html`, ou execute `npx playwright show-report <pasta-extraída>`.
+
+## Reprodução local com Docker
+
+O projeto também disponibiliza [`Dockerfile`](../Dockerfile) (`mcr.microsoft.com/playwright:v1.66.1-noble`), [`compose.yaml`](../compose.yaml) (serviço `e2e`) e [`.dockerignore`](../.dockerignore) para espelhar localmente o ambiente Linux + Chromium utilizado no CI. Assim como no workflow, a variável `ALLOW_MUTATION_TESTS` permanece em `false` por padrão e os relatórios são gravados em `playwright-report/` e `test-results/`. Consulte o passo a passo completo em [`README.md`](../README.md#21-execução-com-docker).
