@@ -1,4 +1,6 @@
+import assert from 'node:assert/strict';
 import type { Page } from 'playwright';
+import { configAmbiente } from '../data/usuarios';
 
 export type RegistroFrequencia = {
   aluno: string;
@@ -47,9 +49,13 @@ export class FrequenciaPage {
 
   get mensagemErroData() {
     return this.page
-      .getByRole('alert')
-      .filter({ hasText: /data inválida|data não permitida/i })
+      .getByText(/data.{0,60}(inválid|não|deve|fora|anterior|posterior)|(inválid|fora d).{0,30}data/i)
+      .filter({ visible: true })
       .first();
+  }
+
+  get campoDataAula() {
+    return this.page.getByPlaceholder('DD/MM/AAAA');
   }
 
   async contarAlunosExibidos(): Promise<number> {
@@ -168,60 +174,59 @@ export class FrequenciaPage {
     await this.page.waitForLoadState('load');
   }
 
-  async abrirHistoricoFrequencia(): Promise<void> {
-    const linkHistorico = this.page
-      .getByRole('link', {
-        name: /histórico de frequência|histórico/i,
-      })
-      .or(
-        this.page.getByRole('tab', {
-          name: /histórico de frequência|histórico/i,
-        })
-      )
-      .first();
-
-    await linkHistorico.waitFor({
-      state: 'visible',
-      timeout: 10000,
-    });
-
-    await linkHistorico.click();
+  get mensagemHistoricoVazio() {
+    return this.page.getByText(/Nenhuma frequência foi feita/i).filter({ visible: true }).first();
   }
 
-  async adicionarNovaAula(dataAula: string): Promise<void> {
-    const botaoNovaAula = this.page
-      .getByRole('button', {
-        name: /Adicionar Aula|Nova Aula|Nova Sessão/i,
-      })
-      .first();
-
-    await botaoNovaAula.waitFor({
-      state: 'visible',
-      timeout: 10000,
+  async abrirRelatorioFrequencias(turmaId: string): Promise<void> {
+    await this.page.goto(`${configAmbiente.baseUrl}/classes_and_attendances/${turmaId}`, {
+      waitUntil: 'load',
     });
+    await this.page.getByText('Frequências', { exact: true }).waitFor({ state: 'visible', timeout: 10000 });
+  }
 
-    await botaoNovaAula.click();
+  async abrirHistoricoFrequencia(mes: string): Promise<void> {
+    await this.page.getByText('Frequências', { exact: true }).click();
+    await this.page.getByText(mes, { exact: true }).filter({ visible: true }).click();
+  }
 
-    const campoData = this.page
-      .locator(
-        'input[type="date"], input[name*="data"], input[placeholder*="data" i]'
-      )
-      .first();
+  async abrirCadastroAula(turmaId: string): Promise<void> {
+    await this.page.goto(
+      `${configAmbiente.baseUrl}/inscription_call_course_units/${turmaId}/class_sessions/new`,
+      { waitUntil: 'load' }
+    );
+    await this.campoDataAula.waitFor({ state: 'visible', timeout: 10000 });
+  }
 
-    await campoData.waitFor({
-      state: 'visible',
-      timeout: 10000,
-    });
+  // Preenche todos os campos obrigatórios, para que só a data decida o resultado
+  async preencherNovaAula(dataAula: string): Promise<void> {
+    const disciplina = this.page.locator('main .multiselect').first();
+    await disciplina.click();
+    await disciplina.locator('li[role="option"] .multiselect__option').first().click();
 
-    await campoData.fill(dataAula);
+    // Campos com máscara: os números são digitados um a um
+    const [ano, mes, dia] = dataAula.split('-');
+    const horarios = this.page.getByPlaceholder('##:##h');
+    const campos = [
+      { campo: this.campoDataAula, digitos: `${dia}${mes}${ano}` },
+      { campo: horarios.nth(0), digitos: '1400' },
+      { campo: horarios.nth(1), digitos: '1700' },
+    ];
+
+    for (const { campo, digitos } of campos) {
+      await campo.click();
+      await campo.pressSequentially(digitos, { delay: 50 });
+      await campo.press('Tab');
+      assert.ok(await campo.inputValue(), `O campo não aceitou o valor ${digitos}.`);
+    }
   }
 
   async confirmarCadastroAula(): Promise<void> {
     await this.page
-      .getByRole('button', {
-        name: /Confirmar|Salvar|Criar/i,
-      })
-      .last()
+      .getByRole('button', { name: 'Salvar', exact: true })
+      .or(this.page.getByRole('link', { name: 'Salvar', exact: true }))
+      .first()
       .click();
+    await this.page.waitForLoadState('load');
   }
 }

@@ -1,6 +1,6 @@
 # Relatórios de BUGS
 
-**Data:** 24/12/2026
+**Data:** 26/12/2026 (execuções de 24/12; CT-18 e 19 corrigidos e executados em 26/12)
 **Ambiente:** https://test-fap.softexpe.org.br (versão 2.21.0 tes), Node.js v26.13.1, Cucumber + Playwright
 **Execução:** `npm test`, seguido de execuções por cenário após correções nos testes e inclusão de dados no `.env`
 **Responsável** Dacyrrôse Melo
@@ -9,14 +9,18 @@
 
 | Resultado | Quantidade | Cenários |
 |---|---|---|
-| Aprovados | 16 | CT-01, 02, 03, 04, 05, 07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17 |
-| Falharam | 3 | CT-06, 18, 19 |
+| Aprovados | 17 | CT-01, 02, 03, 04, 05, 07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 18 |
+| Falharam | 2 | CT-06, 19 |
 | Pulados | 0 | |
 | **Total** | **19** | |
 
 O resultado reúne execuções parciais. Não foi feita uma execução completa única depois das correções.
 
-**Nenhum defeito do sistema foi confirmado.** As 3 falhas estão detalhadas abaixo.
+**Foram encontrados 2 defeitos no sistema:** o histórico de frequência fica vazio mesmo com a chamada salva (CT-06), e o cadastro de aula aceita a data 01/01/1800 (CT-19).
+
+## Cadastro de aulas
+
+O CT-18 foi aprovado: a aula de 07/12/2026 foi criada na turma 1071 e apareceu na lista. A falha anterior era do teste, que procurava a opção no perfil Professor e não no Gestor da Unidade.
 
 ## Falhas corrigidas nos testes
 
@@ -33,34 +37,43 @@ Os CT-04, 09, 10, 13 e 15 antes não eram testados por falta de dados no `.env`.
 
 ### CT-06: Consultar histórico de frequência da turma
 
-- **Bug encontrado:** não confirmado. A opção de histórico não foi encontrada na tela de chamada.
-- **Resultado:** falhou em "o professor acessa o histórico de frequência da turma".
-- **Evidência do Playwright:** `Timeout 10000ms exceeded`, aguardando link ou aba com o nome "Histórico".
-- **Causa provável:** o teste espera uma tela que não existe com esse nome. "Log Frequência" é uma auditoria de leituras por QR Code. O "Relatório de Aulas e Frequências" e a lista de aulas da turma são candidatos ainda não verificados.
-- **Status:** pendente. A equipe precisa definir qual tela é o histórico.
-
-### CT-18: Adicionar nova aula com data válida
-
-- **Bug encontrado:** não confirmado.
-- **Resultado:** falhou em "o professor adiciona uma nova aula informando uma data válida".
-- **Evidência do Playwright:** `Timeout 10000ms exceeded`, aguardando botão "Adicionar Aula", "Nova Aula" ou "Nova Sessão".
-- **Causa provável:** o perfil Professor não tem essa opção nas telas de chamada e de Aulas verificadas.
-- **Status:** bloqueado. Confirmar qual perfil cria aulas e se o professor deveria poder.
+- **Bug encontrado:** sim. O histórico não apresenta a frequência de uma chamada salva.
+- **Severidade sugerida:** alta.
+- **Perfil:** Professor (aula criada pelo Gestor da Unidade).
+- **Passos para reproduzir:**
+  1. Criar uma aula em 23/12/2026, das 09:00 às 12:00, na turma 1106 (23 estudantes).
+  2. Abrir a ata, marcar a frequência dos estudantes e salvar.
+  3. Abrir `/classes_and_attendances/1106`.
+  4. Na aba "Frequências", selecionar "Dezembro".
+- **Resultado esperado:** o histórico apresenta os estudantes e a frequência registrada.
+- **Resultado obtido:** "Nenhuma frequência foi feita ainda para Dezembro/2026.", embora a aula apareça na aba "Aulas".
+- **Verificação:** reproduzido manualmente, com o salvamento da ata confirmado pela testadora. A coluna "Finalizado" da aula não foi conferida.
+- **Automação:** o CT-06 executou este caminho e reproduziu o defeito (26/12, `reports/ct06.html`).
+- **Status:** aberto.
 
 ### CT-19: Impedir cadastro de aula com data inválida
 
-- **Bug encontrado:** não confirmado.
-- **Resultado:** falhou em "o professor adiciona uma nova aula informando uma data inválida". A validação da data não chegou a ser testada.
-- **Evidência do Playwright:** mesma do CT-18.
-- **Causa provável:** mesma do CT-18.
-- **Status:** bloqueado, depende do CT-18.
+- **Bug encontrado:** sim. O sistema aceita o cadastro de aula com data 01/01/1800.
+- **Severidade sugerida:** média.
+- **Perfil:** Gestor da Unidade.
+- **Passos para reproduzir:**
+  1. Abrir `/inscription_call_course_units/1071/class_sessions/new`.
+  2. Selecionar a disciplina "Modulo 1".
+  3. Informar a data 01/01/1800, início 14:00 e fim 17:00.
+  4. Clicar em "Salvar".
+- **Resultado esperado:** o sistema impede o cadastro e exibe uma mensagem de validação.
+- **Resultado obtido:** exibe "Aula foi criado com sucesso." e a aula de 01/01/1800 aparece na lista da turma, com a ata "Atrasada".
+- **Evidência:** captura de tela no relatório do Cucumber (`reports/aulas.html`).
+- **Status:** aberto.
 
 ## Limitações
 
 ### Fluxo do usuário
 
 - A chamada é aberta diretamente pela URL da aula. A navegação pela lista de aulas não é testada.
-- O histórico (CT-06) e o cadastro de aulas (CT-18 e 19) não têm fluxo identificado.
+- O CT-06 depende de uma chamada salva previamente na turma 1106 e apenas verifica se o mês não está vazio; não confere os status de cada estudante.
+- O cadastro de aulas é aberto diretamente pela URL.
+- Cada execução do CT-18 e do CT-19 pode criar uma aula. As aulas de teste precisam ser removidas manualmente.
 
 ### Vínculo de professor
 
@@ -85,4 +98,4 @@ Os CT-04, 09, 10, 13 e 15 antes não eram testados por falta de dados no `.env`.
 ### Ambiente de execução
 
 - O sistema exige a disciplina e a marcação de todos os alunos para salvar a chamada.
-- O CI não fornece credenciais aos testes e o mock não acompanha o seletor de perfil atual. Os resultados são de execução local.
+- O CI depende do cadastro dos secrets no repositório, e o mock não acompanha o seletor de perfil atual. Os resultados são de execução local.

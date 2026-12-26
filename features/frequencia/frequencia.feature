@@ -18,12 +18,11 @@ Funcionalidade: Registro, consulta, persistência e edição de frequência
     Então os registros de presença e falta devem ser salvos corretamente
     E o sistema deve exibir uma confirmação de salvamento
 
-  @CT-06 @regressao @bloqueado @BUG-03
+  @CT-06 @regressao
   Cenário: Consultar histórico de frequência da turma
-    Dado que existem registros de presença e falta salvos para a turma
+    Dado que a turma do histórico possui uma chamada salva
     Quando o professor acessa o histórico de frequência da turma
-    Então o sistema deve exibir os alunos e seus respectivos status de frequência
-    E deve apresentar os registros associados à sessão de aula correspondente
+    Então o histórico do mês da aula deve apresentar as frequências registradas
 
   @CT-15 @negativo @bloqueado @BUG-03
   Cenário: Impedir salvamento de chamada sem marcações
