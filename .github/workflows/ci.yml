@@ -1,7 +1,7 @@
-
 name: Playwright CI
 
 on:
+  workflow_dispatch:
   pull_request:
     branches:
       - 'Frequência'
@@ -9,6 +9,22 @@ on:
 jobs:
   playwright-tests:
     runs-on: ubuntu-latest
+    env:
+      BASE_URL: ${{ secrets.BASE_URL }}
+      FAP_EMAIL: ${{ secrets.FAP_EMAIL }}
+      FAP_SENHA: ${{ secrets.FAP_SENHA }}
+      TURMA_VALIDA_ID: ${{ secrets.TURMA_VALIDA_ID }}
+      TURMA_VAZIA_ID: ${{ secrets.TURMA_VAZIA_ID }}
+      TURMA_AULAS_ID: ${{ secrets.TURMA_AULAS_ID }}
+      TURMA_HISTORICO_ID: ${{ secrets.TURMA_HISTORICO_ID }}
+      MES_HISTORICO: ${{ secrets.MES_HISTORICO }}
+      TOTAL_ALUNOS_TURMA: ${{ secrets.TOTAL_ALUNOS_TURMA }}
+      DATA_AULA_VALIDA: ${{ secrets.DATA_AULA_VALIDA }}
+      DATA_AULA_INVALIDA: ${{ secrets.DATA_AULA_INVALIDA }}
+      SESSAO_AULA_VINCULADA_ID: ${{ secrets.SESSAO_AULA_VINCULADA_ID }}
+      SESSAO_AULA_NAO_VINCULADA_ID: ${{ secrets.SESSAO_AULA_NAO_VINCULADA_ID }}
+      SESSAO_AULA_SEM_REGISTRO_ID: ${{ secrets.SESSAO_AULA_SEM_REGISTRO_ID }}
+      PROFESSORES_TESTE: ${{ secrets.PROFESSORES_TESTE }}
 
     steps:
       - name: Checkout code
@@ -27,4 +43,11 @@ jobs:
         run: npx playwright install --with-deps
 
       - name: Execute BDD tests
-        run: npm test
+        run: npx cucumber-js --format progress --format html:reports/ci.html
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: relatorio-cucumber
+          path: reports/ci.html

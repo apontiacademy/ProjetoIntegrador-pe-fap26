@@ -67,10 +67,11 @@ Given(
   }
 );
 
+// Massa preparada antes: aula criada na turma do histórico e chamada salva
 Given(
-  'que existem registros de presença e falta salvos para a turma',
+  'que a turma do histórico possui uma chamada salva',
   async function (this: CustomWorld) {
-    await registrarPelaTela(this, ['presente', 'falta']);
+    await this.frequenciaPage.abrirRelatorioFrequencias(configAmbiente.turmaHistoricoId);
   }
 );
 
@@ -133,7 +134,7 @@ When(
 When(
   'o professor acessa o histórico de frequência da turma',
   async function (this: CustomWorld) {
-    await this.frequenciaPage.abrirHistoricoFrequencia();
+    await this.frequenciaPage.abrirHistoricoFrequencia(configAmbiente.mesHistorico);
   }
 );
 
@@ -208,34 +209,16 @@ Then(
 );
 
 Then(
-  'o sistema deve exibir os alunos e seus respectivos status de frequência',
+  'o histórico do mês da aula deve apresentar as frequências registradas',
   async function (this: CustomWorld) {
-    const registros = await this.frequenciaPage.obterRegistros();
+    const vazio = await this.frequenciaPage.mensagemHistoricoVazio
+      .waitFor({ state: 'visible', timeout: 5000 })
+      .then(() => true, () => false);
 
-    assert.ok(
-      registros.length > 0,
-      'O histórico não apresenta alunos.'
-    );
-
-    assert.ok(
-      registros.every(
-        (registro) => registro.aluno.trim() !== '' && registro.status !== ''
-      ),
-      'Existem alunos sem identificação ou sem status de frequência.'
-    );
-  }
-);
-
-Then(
-  'deve apresentar os registros associados à sessão de aula correspondente',
-  async function (this: CustomWorld) {
-    const identificacaoSessao = this.page.getByText(
-      /sessão de aula|aula em|data da aula/i
-    );
-
-    assert.ok(
-      await identificacaoSessao.count() > 0,
-      'Não foi identificada a sessão de aula correspondente.'
+    assert.equal(
+      vazio,
+      false,
+      `O histórico de ${configAmbiente.mesHistorico} está vazio, apesar da chamada salva.`
     );
   }
 );

@@ -16,9 +16,9 @@ Os cenários são escritos em Gherkin (em português) e executados com Cucumber.
 
 São usados dois perfis: **Professor** e **Gestor da Unidade**.
 
-## Situação atual (24/12/2026)
+## Situação atual (26/12/2026)
 
-**16 cenários aprovados e 3 com falha**, de um total de 19. O resultado reúne execuções parciais.
+**17 cenários aprovados e 2 com falha**, de um total de 19. O resultado reúne execuções parciais.
 
 | Funcionalidade | Cenários | Situação |
 |---|---|---|
@@ -27,14 +27,19 @@ São usados dois perfis: **Professor** e **Gestor da Unidade**.
 | Lista de estudantes | CT-04, 09, 10, 14 | Aprovados |
 | Detalhes da turma e associação de professor (Gestor) | CT-07, 08 | Aprovados |
 | Registrar, validar, manter e editar frequência | CT-05, 15, 16, 17 | Aprovados |
-| Histórico de frequência | CT-06 | Falhou: tela não identificada |
-| Cadastro de aulas | CT-18, 19 | Falharam: opção não encontrada no perfil Professor |
+| Histórico de frequência | CT-06 | Falhou: defeito, histórico vazio com chamada salva |
+| Cadastro de aula com data válida (Gestor) | CT-18 | Aprovado |
+| Cadastro de aula com data inválida (Gestor) | CT-19 | Falhou: defeito, o sistema aceita 01/01/1800 |
 
 Os detalhes estão em [relatorios/relatorios-testes.md](relatorios/relatorios-testes.md).
 
 ## Fluxo do usuário nos testes
 
 **Professor:** login → seleciona o perfil Professor → abre a chamada de uma aula da turma → escolhe a disciplina → marca presença ou falta de todos os alunos → salva → reabre a chamada e confere os registros.
+
+**Histórico (Professor):** login → seleciona o perfil → Relatório de Aulas e Frequências (`TURMA_HISTORICO_ID`) → Frequências → mês da aula.
+
+**Cadastro de aulas (Gestor da Unidade):** login → seleciona o perfil → abre o formulário Nova Aula pela URL (`TURMA_AULAS_ID`) → escolhe a disciplina, a data e o horário → Salvar.
 
 **Gestor da Unidade:** login → seleciona o perfil → Chamadas de Inscrição → abre uma chamada com turma → abre os detalhes da turma → Adicionar Professor(a) → busca o professor → Confirmar Vínculo.
 
