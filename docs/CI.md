@@ -63,3 +63,53 @@ A variável `ALLOW_MUTATION_TESTS` está fixada em `false` no workflow. Assim, o
 ## Reprodução local com Docker
 
 O projeto também disponibiliza [`Dockerfile`](../Dockerfile) (`mcr.microsoft.com/playwright:v1.66.1-noble`), [`compose.yaml`](../compose.yaml) (serviço `e2e`) e [`.dockerignore`](../.dockerignore) para espelhar localmente o ambiente Linux + Chromium utilizado no CI. Assim como no workflow, a variável `ALLOW_MUTATION_TESTS` permanece em `false` por padrão e os relatórios são gravados em `playwright-report/` e `test-results/`. Consulte o passo a passo completo em [`README.md`](../README.md#21-execução-com-docker).
+
+## Arquitetura da Pipeline e Estratégia de Testes
+
+> **Nota:** o workflow atual em [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) executa a suíte E2E Playwright em modo somente leitura. O diagrama abaixo ilustra a pipeline completa de referência em três etapas (**Build**, **Testes** e **Deploy Simulado**), mostrando onde entram os testes **unitários**, de **integração** e **E2E** e onde ocorre a **decisão de qualidade (*Quality Gate*)**.
+
+![Pipeline CI/CD — Estratégia de Testes e Decisão de Qualidade](assets/pipeline-ci.svg)
+
+<details>
+<summary>Ver código Mermaid editável do diagrama</summary>
+
+```mermaid
+flowchart LR
+    Commit["Commit / PR"] --> Build
+
+    subgraph Build["1. Build"]
+        B1["Checkout do código"]
+        B2["Node.js 20 + npm ci"]
+        B3["Validação de tipos e build Docker"]
+        B1 --> B2 --> B3
+    end
+
+    Build --> Testes
+
+    subgraph Testes["2. Testes"]
+        T1["Testes Unitários (helpers e regras isoladas)"]
+        T2["Testes de Integração (serviços, contratos e APIs)"]
+        T3["Testes E2E - Playwright (fluxos críticos de Matrícula)"]
+        T1 --> T2 --> T3
+    end
+
+    Testes --> Gate{"Decisão de Qualidade (Quality Gate)"}
+
+    Gate -- "Aprovado - segue em frente" --> Deploy
+
+    subgraph Deploy["3. Deploy Simulado"]
+        D1["Publicação simulada em homologação"]
+        D2["Artefato playwright-report publicado"]
+        D1 --> D2
+    end
+
+    Gate -- "Reprovado - para a pipeline" --> Stop["Pipeline interrompida (bloqueia merge e deploy)"]
+```
+
+</details>
+
+### Estratégia de execução de testes
+
+- **Quais testes devem rodar a cada commit:** testes **unitários**, testes de **integração rápidos e isolados** e uma **suíte E2E enxuta de fumaça (*smoke*) e segurança crítica** em modo somente leitura (ex.: `SMOKE-01..03` e `MAT-07`), garantindo feedback rápido sem alterar dados compartilhados.
+- **Quais testes não precisam rodar sempre:** suítes **E2E extensas**, regressão completa (`MAT-01` a `MAT-20`), cenários com **escrita/mutação controlada (`G01`)**, testes em múltiplos navegadores e validações pesadas/exploratórias — recomendados apenas em **Pull Requests para `main`**, **agendamento noturno (*nightly*)** ou **antes de releases** (`workflow_dispatch`).
+- **Quais riscos o time corre se todos os testes rodarem em todo commit:** lentidão no feedback (filas longas no CI), aumento de falsos negativos (*flakiness*) por latência do ambiente remoto compartilhado, colisão de massa de dados entre execuções e equipes, custo elevado de minutos no CI e desgaste do time (que pode passar a ignorar alertas ou pular verificações).

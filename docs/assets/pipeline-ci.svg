@@ -1,0 +1,208 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 580" width="1280" height="580" role="img" aria-labelledby="title desc">
+  <title id="title">Pipeline CI/CD — Estratégia de Testes e Decisão de Qualidade</title>
+  <desc id="desc">Diagrama horizontal com três etapas (Build, Testes e Deploy Simulado), destacando testes unitários, de integração, E2E com Playwright e o ponto de decisão de qualidade (Quality Gate) da Plataforma FAP Grupo 01 (Matrícula).</desc>
+
+  <defs>
+    <style>
+      .font { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+      .title { font-size: 21px; font-weight: 700; fill: #0f172a; }
+      .subtitle { font-size: 13px; font-weight: 400; fill: #475569; }
+      .card-title { font-size: 14px; font-weight: 700; fill: #ffffff; letter-spacing: 0.4px; }
+      .item-title { font-size: 12.5px; font-weight: 700; fill: #1e293b; }
+      .item-sub { font-size: 11px; font-weight: 400; fill: #475569; }
+      .bullet { font-size: 12px; font-weight: 500; fill: #1e293b; }
+      .gate-title { font-size: 11.5px; font-weight: 800; fill: #78350f; letter-spacing: 0.3px; }
+      .gate-sub { font-size: 10.5px; font-weight: 600; fill: #92400e; }
+      .gate-q { font-size: 10px; font-weight: 500; fill: #92400e; }
+      .badge-ok { font-size: 10.5px; font-weight: 700; fill: #166534; }
+      .badge-err { font-size: 10.5px; font-weight: 700; fill: #991b1b; }
+      .footer-label { font-size: 11.5px; font-weight: 700; fill: #0f172a; }
+      .footer-text { font-size: 11px; font-weight: 400; fill: #334155; }
+    </style>
+
+    <filter id="shadow" x="-6%" y="-6%" width="112%" height="118%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.07"/>
+    </filter>
+
+    <marker id="arrow-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-indigo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#6366f1"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#16a34a"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626"/>
+    </marker>
+
+    <clipPath id="clip-build">
+      <rect x="194" y="182" width="194" height="216" rx="14"/>
+    </clipPath>
+    <clipPath id="clip-tests">
+      <rect x="430" y="128" width="256" height="324" rx="14"/>
+    </clipPath>
+    <clipPath id="clip-deploy">
+      <rect x="982" y="114" width="260" height="148" rx="14"/>
+    </clipPath>
+    <clipPath id="clip-stop">
+      <rect x="982" y="330" width="260" height="134" rx="14"/>
+    </clipPath>
+  </defs>
+
+  <!-- Fundo principal branco de alto contraste -->
+  <rect x="8" y="8" width="1264" height="564" rx="16" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+
+  <!-- Cabeçalho -->
+  <text x="40" y="46" class="font title">Pipeline CI/CD — Estratégia de Testes e Decisão de Qualidade</text>
+  <text x="40" y="70" class="font subtitle">Plataforma FAP | Grupo 01 (Matrícula) • Build, Testes (Unitários, Integração e E2E), Quality Gate e Deploy Simulado</text>
+  <line x1="40" y1="88" x2="1240" y2="88" stroke="#e2e8f0" stroke-width="1.5"/>
+
+  <!-- Entrada: Commit / PR -->
+  <g filter="url(#shadow)">
+    <rect x="36" y="242" width="118" height="96" rx="12" fill="#f8fafc" stroke="#64748b" stroke-width="2"/>
+  </g>
+  <!-- Ícone Git branch -->
+  <g fill="none" stroke="#334155" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" transform="translate(83, 256)">
+    <circle cx="6" cy="6" r="3.5"/>
+    <circle cx="6" cy="24" r="3.5"/>
+    <circle cx="19" cy="11" r="3.5"/>
+    <line x1="6" y1="9.5" x2="6" y2="20.5"/>
+    <path d="M 19 14.5 C 19 20, 12 20, 9.5 22"/>
+  </g>
+  <text x="95" y="305" text-anchor="middle" class="font item-title">Commit / PR</text>
+  <text x="95" y="322" text-anchor="middle" class="font item-sub">push / pull_request</text>
+
+  <!-- Seta Trigger -> Build -->
+  <line x1="154" y1="290" x2="188" y2="290" stroke="#475569" stroke-width="2.4" marker-end="url(#arrow-slate)"/>
+
+  <!-- ETAPA 1: BUILD -->
+  <g filter="url(#shadow)">
+    <rect x="194" y="182" width="194" height="216" rx="14" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  </g>
+  <g clip-path="url(#clip-build)">
+    <rect x="194" y="182" width="194" height="44" fill="#2563eb"/>
+  </g>
+  <text x="291" y="210" text-anchor="middle" class="font card-title">1. BUILD</text>
+
+  <rect x="210" y="242" width="162" height="38" rx="8" fill="#ffffff" stroke="#bfdbfe" stroke-width="1.2"/>
+  <circle cx="226" cy="261" r="4" fill="#2563eb"/>
+  <text x="238" y="265" class="font bullet">Checkout do código</text>
+
+  <rect x="210" y="290" width="162" height="38" rx="8" fill="#ffffff" stroke="#bfdbfe" stroke-width="1.2"/>
+  <circle cx="226" cy="309" r="4" fill="#2563eb"/>
+  <text x="238" y="313" class="font bullet">Node.js 20 + npm ci</text>
+
+  <rect x="210" y="338" width="162" height="42" rx="8" fill="#ffffff" stroke="#bfdbfe" stroke-width="1.2"/>
+  <circle cx="226" cy="359" r="4" fill="#2563eb"/>
+  <text x="238" y="356" class="font bullet">Validação de tipos</text>
+  <text x="238" y="371" class="font item-sub">e build Docker</text>
+
+  <!-- Seta Build -> Testes -->
+  <line x1="388" y1="290" x2="424" y2="290" stroke="#475569" stroke-width="2.4" marker-end="url(#arrow-slate)"/>
+
+  <!-- ETAPA 2: TESTES -->
+  <g filter="url(#shadow)">
+    <rect x="430" y="128" width="256" height="324" rx="14" fill="#eef2ff" stroke="#4f46e5" stroke-width="2"/>
+  </g>
+  <g clip-path="url(#clip-tests)">
+    <rect x="430" y="128" width="256" height="44" fill="#4f46e5"/>
+  </g>
+  <text x="558" y="156" text-anchor="middle" class="font card-title">2. TESTES</text>
+
+  <!-- Sub-bloco 2.1: Unitários -->
+  <rect x="450" y="188" width="216" height="64" rx="10" fill="#ffffff" stroke="#818cf8" stroke-width="1.5"/>
+  <rect x="450" y="188" width="7" height="64" rx="3" fill="#6366f1"/>
+  <text x="470" y="213" class="font item-title">Testes Unitários</text>
+  <text x="470" y="230" class="font item-sub">Helpers e regras isoladas</text>
+  <text x="470" y="244" class="font item-sub">Feedback rápido (segundos)</text>
+
+  <line x1="558" y1="252" x2="558" y2="270" stroke="#6366f1" stroke-width="2" marker-end="url(#arrow-indigo)"/>
+
+  <!-- Sub-bloco 2.2: Integração -->
+  <rect x="450" y="274" width="216" height="64" rx="10" fill="#ffffff" stroke="#818cf8" stroke-width="1.5"/>
+  <rect x="450" y="274" width="7" height="64" rx="3" fill="#4f46e5"/>
+  <text x="470" y="299" class="font item-title">Testes de Integração</text>
+  <text x="470" y="316" class="font item-sub">Serviços, contratos e APIs</text>
+  <text x="470" y="330" class="font item-sub">Módulos e banco em teste</text>
+
+  <line x1="558" y1="338" x2="558" y2="356" stroke="#6366f1" stroke-width="2" marker-end="url(#arrow-indigo)"/>
+
+  <!-- Sub-bloco 2.3: E2E -->
+  <rect x="450" y="360" width="216" height="72" rx="10" fill="#ffffff" stroke="#4338ca" stroke-width="1.8"/>
+  <rect x="450" y="360" width="7" height="72" rx="3" fill="#312e81"/>
+  <text x="470" y="384" class="font item-title">Testes E2E (Playwright)</text>
+  <text x="470" y="401" class="font item-sub">Fluxos críticos de Matrícula</text>
+  <text x="470" y="416" class="font item-sub">Chromium • 1 worker • somente leitura</text>
+
+  <!-- Seta Testes -> Decisão de Qualidade -->
+  <line x1="686" y1="290" x2="724" y2="290" stroke="#475569" stroke-width="2.4" marker-end="url(#arrow-slate)"/>
+
+  <!-- Losango: DECISÃO DE QUALIDADE (Quality Gate) -->
+  <g filter="url(#shadow)">
+    <polygon points="816,204 902,290 816,376 730,290" fill="#fef3c7" stroke="#d97706" stroke-width="2.6" stroke-linejoin="round"/>
+  </g>
+  <!-- Ícone escudo/check no topo do losango -->
+  <path d="M 816 226 L 827 231 L 827 240 C 827 247 822 252 816 254 C 810 252 805 247 805 240 L 805 231 Z" fill="#f59e0b" stroke="#b45309" stroke-width="1.2"/>
+  <path d="M 811 240 L 814.5 243.5 L 821.5 236.5" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <text x="816" y="274" text-anchor="middle" class="font gate-title">DECISÃO DE</text>
+  <text x="816" y="290" text-anchor="middle" class="font gate-title">QUALIDADE</text>
+  <text x="816" y="309" text-anchor="middle" class="font gate-sub">(Quality Gate)</text>
+  <text x="816" y="328" text-anchor="middle" class="font gate-q">Todos passaram?</text>
+
+  <!-- Ramo Aprovado (verde) -> Deploy Simulado -->
+  <path d="M 816 204 L 816 176 L 976 176" fill="none" stroke="#16a34a" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#arrow-green)"/>
+  <rect x="824" y="144" width="144" height="24" rx="12" fill="#dcfce7" stroke="#86efac" stroke-width="1.2"/>
+  <text x="896" y="160" text-anchor="middle" class="font badge-ok">Aprovado • segue em frente</text>
+
+  <!-- Ramo Reprovado (vermelho) -> Pipeline Interrompida -->
+  <path d="M 816 376 L 816 404 L 976 404" fill="none" stroke="#dc2626" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#arrow-red)"/>
+  <rect x="824" y="412" width="148" height="24" rx="12" fill="#fee2e2" stroke="#fca5a5" stroke-width="1.2"/>
+  <text x="898" y="428" text-anchor="middle" class="font badge-err">Reprovado • para a pipeline</text>
+
+  <!-- ETAPA 3: DEPLOY SIMULADO -->
+  <g filter="url(#shadow)">
+    <rect x="982" y="114" width="260" height="148" rx="14" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+  </g>
+  <g clip-path="url(#clip-deploy)">
+    <rect x="982" y="114" width="260" height="40" fill="#16a34a"/>
+  </g>
+  <text x="1112" y="139" text-anchor="middle" class="font card-title">3. DEPLOY SIMULADO</text>
+
+  <circle cx="1004" cy="180" r="4" fill="#16a34a"/>
+  <text x="1016" y="184" class="font bullet">Publicação simulada em homologação</text>
+  <circle cx="1004" cy="208" r="4" fill="#16a34a"/>
+  <text x="1016" y="212" class="font bullet">Artefato playwright-report publicado</text>
+  <circle cx="1004" cy="236" r="4" fill="#16a34a"/>
+  <text x="1016" y="240" class="font item-sub">Ambiente exclusivo de testes (não produção)</text>
+
+  <!-- PARADA: PIPELINE INTERROMPIDA -->
+  <g filter="url(#shadow)">
+    <rect x="982" y="330" width="260" height="134" rx="14" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+  </g>
+  <g clip-path="url(#clip-stop)">
+    <rect x="982" y="330" width="260" height="40" fill="#dc2626"/>
+  </g>
+  <text x="1112" y="355" text-anchor="middle" class="font card-title">PIPELINE INTERROMPIDA</text>
+
+  <circle cx="1004" cy="394" r="4" fill="#dc2626"/>
+  <text x="1016" y="398" class="font bullet">Bloqueia merge e deploy</text>
+  <circle cx="1004" cy="420" r="4" fill="#dc2626"/>
+  <text x="1016" y="424" class="font bullet">Publica evidências de falha</text>
+  <circle cx="1004" cy="446" r="4" fill="#dc2626"/>
+  <text x="1016" y="450" class="font item-sub">Retenção do relatório: 14 dias</text>
+
+  <!-- Faixa inferior de frequência de execução -->
+  <rect x="36" y="492" width="1206" height="58" rx="10" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.5"/>
+  <rect x="36" y="492" width="6" height="58" rx="3" fill="#2563eb"/>
+  <text x="56" y="516" class="font footer-label">A cada commit (feedback rápido):</text>
+  <text x="56" y="535" class="font footer-text">Unitários + Integração rápida/isolada + Smoke E2E somente leitura (SMOKE-01..03 e MAT-07)</text>
+
+  <line x1="664" y1="504" x2="664" y2="538" stroke="#cbd5e1" stroke-width="1.5"/>
+
+  <rect x="684" y="492" width="6" height="58" rx="3" fill="#4f46e5"/>
+  <text x="704" y="516" class="font footer-label">PR para main / Nightly / Release:</text>
+  <text x="704" y="535" class="font footer-text">Regressão E2E completa (MAT-01 a MAT-20), escrita controlada G01 e múltiplos navegadores</text>
+</svg>

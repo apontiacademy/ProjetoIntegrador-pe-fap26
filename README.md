@@ -173,6 +173,10 @@ O repositório conta com pipeline automatizado no **GitHub Actions** definido em
 - **Credenciais e segurança:** `EMAIL` e `PASSWORD` configurados via **GitHub Secrets**; `TEST_CALL_ID` opcional via **GitHub Variables** (`vars.TEST_CALL_ID`); `ALLOW_MUTATION_TESTS` fixado em `'false'` no workflow (o CI não altera registros no ambiente de testes).
 - **Relatório:** a pasta `playwright-report/` é publicada como artefato `playwright-report` com retenção de **14 dias** (`if: ${{ !cancelled() }}`).
 
+![Pipeline CI/CD — Estratégia de Testes e Decisão de Qualidade](docs/assets/pipeline-ci.svg)
+
+*Veja o código Mermaid editável e a estratégia de execução (quais testes rodam a cada commit, quais não precisam rodar sempre e os riscos de rodar tudo em todo commit) em [`docs/CI.md`](docs/CI.md#arquitetura-da-pipeline-e-estratégia-de-testes).*
+
 ---
 
 ## 7. Estrutura do projeto
@@ -183,6 +187,8 @@ O repositório conta com pipeline automatizado no **GitHub Actions** definido em
 ├── .github/workflows/
 │   └── ci.yml                        # Workflow GitHub Actions (Testes E2E - Playwright)
 ├── docs/
+│   ├── assets/
+│   │   └── pipeline-ci.svg           # Diagrama visual da pipeline CI/CD e Quality Gate
 │   ├── CI.md                         # Documentação da integração contínua (GitHub Actions)
 │   └── Plano de Testes - Grupo 1.pdf # Documento oficial do plano de testes do Grupo 01
 ├── fixtures/
