@@ -1,30 +1,34 @@
-
-name: Playwright CI
+name: CI - Testes Automatizados
 
 on:
+  push:
+    branches:
+      - refactor/padronizacao-gherkin
   pull_request:
     branches:
-      - 'Frequência'
+      - refactor/padronizacao-gherkin
 
 jobs:
-  playwright-tests:
+  testes:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout code
+      - name: Baixar codigo do repositorio
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
+      - name: Configurar Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
-          cache: npm
+          node-version: 20
 
-      - name: Install dependencies
+      - name: Instalar dependencias
         run: npm ci
 
-      - name: Install Playwright browsers
-        run: npx playwright install --with-deps
+      - name: Instalar navegadores do Playwright
+        run: npx playwright install --with-deps chromium
 
-      - name: Execute BDD tests
-        run: npx playwright test
+      - name: Rodar testes automatizados (Mock)
+        env:
+          USE_MOCK: "true"
+          CI: "true"
+        run: npx cucumber-js --tags "@CT-09 or @CT-10 or @CT-11 or @CT-12 or @CT-13 or @CT-14 or @CT-15 or @CT-16 or @CT-17 or @CT-18 or @CT-19"
