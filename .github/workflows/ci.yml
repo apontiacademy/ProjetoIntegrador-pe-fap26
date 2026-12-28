@@ -31,4 +31,4 @@ jobs:
         env:
           USE_MOCK: "true"
           CI: "true"
-        run: npx cucumber-js --tags "@CT-09 or @CT-10 or @CT-11 or @CT-12 or @CT-13 or @CT-14 or @CT-15 or @CT-16 or @CT-17 or @CT-18 or @CT-19"
+        run: npx cucumber-js --opcao-invalida
