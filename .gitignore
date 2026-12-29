@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.env
+
+reports/*
+!reports/.gitkeep
+
+screenshots/*
+!screenshots/.gitkeep
+
+test-results/
+playwright-report/
